@@ -1682,12 +1682,6 @@ body[data-ds-dark-theme] .vig-mark{background:var(--vig-accent);color:var(--vig-
 /* 公开落点上的入口按钮。注意：它渲染在**宿主**的侧栏 / 输入框 dock 里，
    那里没有我们的 token（--vig-* 只定义在 .vig-root 上），所以这里只用 inherit + 兜底值，
    看起来就是宿主自己那一排控件的一家人。 */
-.vig-launch{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border-radius:8px;
-	border:1px solid transparent;background:transparent;color:inherit;font:inherit;font-size:12.5px;
-	line-height:1;white-space:nowrap;cursor:pointer;max-width:100%;opacity:.92}
-.vig-launch:hover{border-color:var(--vig-line,currentColor);background:var(--vig-surface-sunken,rgba(127,127,127,.12));opacity:1}
-.vig-launch .vig-ic{color:var(--vig-accent,currentColor)}
-.vig-launch-text{overflow:hidden;text-overflow:ellipsis}
 /* 我那条消息里带着的参考图：小缩略图，摆在文字上面 */
 .vig-me-ref{width:72px;height:72px;border-radius:10px;object-fit:cover;display:block;
 	border:1px solid var(--vig-accent-line);background:var(--vig-surface-soft)}
@@ -2366,7 +2360,7 @@ body[data-ds-dark-theme] .vig-toast.is-err{background:rgba(48,26,30,.96)}
 
 /* --- 排版尺度 --- */
 .vig-title{font-size:15px;font-weight:600;letter-spacing:-.01em}
-.vig-launch-text .vig-title,.vig-main-head .vig-title,.vig-page-head .vig-title{font-size:22px;font-weight:650;letter-spacing:-.015em;line-height:1.15}
+.vig-main-head .vig-title,.vig-page-head .vig-title{font-size:22px;font-weight:650;letter-spacing:-.015em;line-height:1.15}
 .vig-block-title{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--vig-text-muted)}
 .vig-block-title:before{content:"";display:inline-block;width:12px;height:1px;background:var(--vig-accent);margin-right:8px;vertical-align:3px}
 .vig-label{font-size:11px;letter-spacing:.04em;color:var(--vig-text-muted)}
@@ -14912,7 +14906,7 @@ h(
 		 * 停靠面板该露哪张脸：
 		 *   null    —— 侧栏 tab 正显示着，或者面板没打开；
 		 *   "dock"  —— 面板本体。
-		 * **入口只有一处**：左侧栏那颗「生图工作台」（宿主公开 slot `sidebar.footer.action`）。
+		 * **入口只有一处**：左侧栏顶部功能栏那颗「生图工作台」（slot `sidebar.panellist`）。
 		 * 停靠层自己不再额外浮一颗胶囊 —— 同一个入口出现两次就是噪音（用户原话：我就要一个）。
 		 * 判据只有一条：**那个 pane 真的在屏幕上**（IntersectionObserver 认过），
 		 * 「mounted」完全不等于「看得见」（keepMounted 的 tab 非激活时照样挂着）。
@@ -14941,20 +14935,6 @@ h(
 			} catch (error) {
 				console.warn("[velapi-image-go] 打开右侧栏 tab 失败", error);
 			}
-		}
-
-		/**
-		 * 公开落点上的入口按钮。只挂一处：`sidebar.footer.action`（左侧栏底部，
-		 * 宿主自己的 cordis 面板就挂这儿）—— 空间是宿主分好的，不读别人的 DOM、不看别人的样式。
-		 * 只做一件事：把常驻面板滚到眼前。
-		 */
-		function WorkbenchLauncher() {
-			return h(
-				"button",
-				{ className: "vig-launch", type: "button", title: t("tab.title"), onClick: openWorkbench },
-				h(Icon, { name: "spark", size: 15 }),
-				h("span", { className: "vig-launch-text" }, t("tab.title"))
-			);
 		}
 
 		/**
@@ -15095,7 +15075,7 @@ h(
 				const text = (node) => String(node?.textContent ?? "");
 				return {
 					// 固定入口那颗按钮有没有真的渲染进宿主侧栏（入口是否存在的唯一判据）
-					launcher: Boolean(document.querySelector(".vig-launch")),
+					launcher: Boolean(document.querySelector("[data-brand-lockup]")),
 					dock: Boolean(document.querySelector(".vig-dock")),
 					paneHost: Boolean(document.querySelector(".vig-pane-host")),
 					workbench: document.querySelectorAll(".vig-root").length,
@@ -15292,23 +15272,9 @@ h(
 				}
 			}
 
-			/* 固定入口：只挂一处 —— 宿主左侧栏底部那颗按钮（公开 slot `sidebar.footer.action`，
-			   宿主自己的 cordis 面板就挂那儿）。点它把停靠面板打开；不读别人的 DOM，
-			   不依赖别人的内部服务，也不在别处再放第二个入口。 */
-			const launchers = { sidebarFooter: false };
-			const mountLauncher = (slotName, key) => {
-				try {
-					if (!ctx.slots || typeof ctx.slots.inject !== "function") return;
-					ctx.slots.inject(slotName, () =>
-						ctx.slots.register({ name: slotName, id: `${NAME}-launcher`, order: 40 }, WorkbenchLauncher)
-					);
-					launchers[key] = true;
-				} catch (error) {
-					surfaceErrors.push({ surface: slotName, message: String(error?.message ?? error) });
-					console.warn(`[velapi-image-go] launcher slot ${slotName} unavailable`, error);
-				}
-			};
-			mountLauncher("sidebar.footer.action", "sidebarFooter");
+			/* 入口只在左侧栏顶部功能栏（sidebar.panellist）。底栏那颗旧的
+			   launcher 已撤掉：同一件事不放两个入口。 */
+			const launchers = {};
 
 			// 兜底落点：产品侧栏内部结构改了也不会连带失效，直接贴在窗口右侧停靠。
 			// 折叠状态记在 localStorage，重启后保持用户上一次的选择。
@@ -15605,8 +15571,6 @@ h(
 			upstreamText,
 			pickClipboardImage,
 			pastedImageName,
-			// 固定入口：公开落点上的那颗按钮
-			WorkbenchLauncher,
 			openWorkbench,
 			PROTOCOL_IDS,
 			protocolOptions,

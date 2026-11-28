@@ -178,35 +178,26 @@ check(
 	JSON.stringify(afterUnmount)
 );
 
-/* 固定入口：公开落点上的那颗按钮点了必须真把面板叫出来（不依赖任何别的插件）。
-   放在所有 PaneHost 都卸掉之后：这时模块里的三态才是干净的「侧栏没在显示工作台」。 */
-const launchHost = document.createElement("div");
-document.body.append(launchHost);
+/* 入口只在左侧栏顶部功能栏（slot sidebar.panellist）。底栏那颗按钮已经撤掉，
+   这里确认模块不再导出它、并且打开工作台的函数还在。 */
+check(
+	"底栏入口已移除（模块不再导出 WorkbenchLauncher）",
+	typeof ui.WorkbenchLauncher === "undefined" && /vig-launch/.test(String(ui.CSS || "")) === false,
+	typeof ui.WorkbenchLauncher
+);
+check(
+	"打开工作台的函数仍在（顶部入口点下去走它）",
+	typeof ui.openWorkbench === "function"
+);
 const launchDockHost = document.createElement("div");
 document.body.append(launchDockHost);
 window.localStorage.removeItem("dsh.velapi-image-go.dock.v2");
 const launchDockRoot = createRoot(launchDockHost);
 flushSync(() => launchDockRoot.render(React.createElement(ui.RightDock, { initialPane: { mounted: false, visible: false }, initialOpen: false, initialWidth: 420 })));
-const launchRoot = createRoot(launchHost);
-flushSync(() => launchRoot.render(React.createElement(ui.WorkbenchLauncher, null)));
-const launchButton = launchHost.querySelector("button.vig-launch");
-check(
-	"入口按钮渲染在公开落点里（一句话：生图工作台）",
-	launchButton !== null && launchButton.textContent.includes("生图工作台"),
-	launchButton ? launchButton.outerHTML.slice(0, 90) : launchHost.innerHTML.slice(0, 90)
-);
-flushSync(() => launchButton && launchButton.click());
-await wait(120);
-check(
-	"点那颗按钮 → 叫 sidebarRight.openTab(我们的 kind)，打开右上角侧边栏里的工作台",
-	openedTabs.includes("velapi-image-go"),
-	JSON.stringify(openedTabs)
-);
 const grip = launchDockHost.querySelector('.vig-dock-grip');
 const dockKey = key => flushSync(() => grip.dispatchEvent(new KeyboardEvent('keydown', {key,bubbles:true})));
 dockKey('End'); check('停靠条键盘到最大偏好宽度',grip.getAttribute('aria-valuenow')==='900');
 dockKey('Home'); dockKey('ArrowLeft'); check('停靠条可回最小并按步进微调',grip.getAttribute('aria-valuenow')==='336');
-flushSync(() => launchRoot.unmount());
 flushSync(() => launchDockRoot.unmount());
 await wait(80);
 

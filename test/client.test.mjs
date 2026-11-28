@@ -2116,8 +2116,11 @@ check(
 );
 check("停靠面板不再铺满整侧", /\.vig-dock\{[^}]*top:46px[^}]*border-radius/.test(css));
 check(
-  "停靠层不再自己浮一颗胶囊（入口只有左侧栏那颗按钮，同一个名字只出现一次）",
-  !/vig-dock-launch/.test(SOURCE) && !/vig-dock-launch/.test(css) && /vig-launch\{/.test(css)
+  "入口只在顶部功能栏这一处：停靠层不浮胶囊、底栏按钮也撤了",
+  !/vig-dock-launch/.test(SOURCE) &&
+    !/vig-dock-launch/.test(css) &&
+    !/vig-launch\{/.test(css) &&
+    !/sidebar\.footer\.action/.test(SOURCE)
 );
 check(
   "侧栏真正显示着工作台时停靠入口让位（同一个名字只出现一次）",
@@ -2274,12 +2277,12 @@ check(
   /* 固定入口：挂宿主自己的公开 slot（左侧栏底部 + 输入框 dock），
      跟任何别的插件的内部服务无关 —— 席位等不到也照挂在。 */
   check(
-    "固定入口只有一处：左侧栏底部那颗按钮（宿主公开 slot，不看别人的内部服务）",
-    guarded.slots.has("sidebar.footer.action") &&
-      guarded.slots.get("sidebar.footer.action")?.options?.id === "velapi-image-go-launcher" &&
-      // 只此一处：输入框 dock 不再挂第二颗，停靠层也不再自己浮胶囊
+    "固定入口只有一处：左栏顶部 sidebar.panellist（不再挂底栏按钮）",
+    /slots\.inject\("sidebar\.panellist"/.test(SOURCE) &&
+      /slots\.inject\("main"/.test(SOURCE) &&
+      !guarded.slots.has("sidebar.footer.action") &&
       !guarded.slots.has("conversation.composer.dock") &&
-      /mountLauncher\("sidebar\.footer\.action", "sidebarFooter"\)/.test(SOURCE) &&
+      !/sidebar\.footer\.action/.test(SOURCE) &&
       !/composerDock/.test(SOURCE) &&
       !/vig-dock-launch/.test(SOURCE),
     [
@@ -2292,22 +2295,15 @@ check(
     ].join(" ")
   );
   check(
-    "入口按钮只做一件事：把常驻面板滚到眼前（面板固定，不需要手动展开）",
-    /function openWorkbench\(\)/.test(SOURCE) &&
-      /sidebarRight\.openTab\(KIND\)/.test(SOURCE) &&
-      (() => {
-        const markup = renderToStaticMarkup(React.createElement(guarded.module.__internals.WorkbenchLauncher, null));
-        return markup.includes('class="vig-launch"') && markup.includes(">生图工作台<") && /\.vig-launch\{/.test(css);
-      })()
-  );
-  check(
-    "入口按钮在宿主侧栏里不靠我们的 token 活着（那边没有 --vig-*，全部要有兜底）",
+    "顶部功能栏入口渲染成品牌标（宿主面板列表直接渲染它），点击逻辑仍走右侧栏 tab",
     (() => {
-      const block = css.slice(css.indexOf(".vig-launch{"), css.indexOf(".vig-launch-text{"));
-      const vars = [...block.matchAll(/var\((--vig-[a-z-]+)([^)]*)\)/g)];
-      // 每一处 var(--vig-*) 都必须带兜底值（第二个参数）
-      return vars.length > 0 && vars.every((match) => match[2].trim().startsWith(",")) && block.includes("color:inherit") && block.includes("font:inherit");
-    })()
+      const reg = guarded.slots.get("sidebar.panellist");
+      if (!reg?.component) return false;
+      const markup = renderToStaticMarkup(React.createElement(reg.component, { size: 18 }));
+      return markup.startsWith("<svg") && reg.options?.id === "velapi-image-go" && reg.options?.order === 30;
+    })() &&
+      /function openWorkbench\(\)/.test(SOURCE) &&
+      /sidebarRight\.openTab\(KIND\)/.test(SOURCE)
   );
   check(
     "默认落点不再押右侧栏席位（rightbar 变成可选项）",
@@ -2327,7 +2323,7 @@ check(
     /sidebar\.panellist"/.test(SOURCE) &&
     /function domSnapshot\(\)/.test(SOURCE) &&
     /guideHost: document\.querySelectorAll\("\[data-sidebar-right-guide\]"\)\.length/.test(SOURCE) &&
-    /launcher: Boolean\(document\.querySelector\("\.vig-launch"\)\)/.test(SOURCE)
+    /launcher: Boolean\(document\.querySelector\("\[data-brand-lockup\]"\)\)/.test(SOURCE)
 );
 
 const dockHtml = (pane, open) =>

@@ -264,6 +264,10 @@ function writeConvSetting(id, settings) {
 			"nav.ps": "图片处理",
 			"nav.models": "模特素材",
 			"muse.title": "模特素材",
+			"muse.fill": "选图填充", "muse.fillHint": "多选图库里的图，按选中顺序填进格子", "muse.fillStart": "从哪一格开始", "muse.fillTrim": "填完顺带裁白边", "muse.fillRun": "填入", "muse.fillChosen": "已选 {n} 张", "muse.fillDone": "已填入 {n} 格",
+			"muse.splitModel": "目标模特", "muse.splitGrid": "切几行几列", "muse.splitTrim": "填完顺带裁白边",
+			"muse.splitRun": "开始填充", "muse.splitDone": "已填入 {n} 格", "muse.splitNoModel": "先建一张模特卡再来分配。",
+			"muse.splitFail": "分配失败：{error}",
 			"muse.trim": "边缘裁切", "muse.trimAll": "全部裁切", "muse.trimHint": "把格子里那几张图按内容边界裁掉白边，另存为新素材后填回原格。",
 			"muse.trimDone": "裁边完成：{trimmed} 张已裁，{skipped} 张无需裁切", "muse.trimNone": "没有可裁的格子", "muse.trimEmpty": "这张卡还没有图：先点空格从图库选一张，再来裁切。", "muse.trimFail": "裁边失败：{error}",
 			"muse.orderHint": "拖动卡片左侧把手可调整顺序；把一张图拖到另一格上，两者互换。",
@@ -983,6 +987,10 @@ function writeConvSetting(id, settings) {
 			"nav.ps": "Image tools",
 			"nav.models": "Muse assets",
 			"muse.title": "Muse assets",
+			"muse.fill": "Fill from library", "muse.fillHint": "Pick several images; they fill the slots in selection order", "muse.fillStart": "Start at", "muse.fillTrim": "Trim after filling", "muse.fillRun": "Fill", "muse.fillChosen": "{n} selected", "muse.fillDone": "Filled {n} slots",
+			"muse.splitModel": "Target muse", "muse.splitGrid": "Rows × columns", "muse.splitTrim": "Trim each tile after filling",
+			"muse.splitRun": "Fill", "muse.splitDone": "Filled {n} slots", "muse.splitNoModel": "Create a muse card first.",
+			"muse.splitFail": "Split failed: {error}",
 			"muse.trim": "Trim edges", "muse.trimAll": "Trim all", "muse.trimHint": "Trim the white border of each filled slot, save the result as a new asset and put it back.",
 			"muse.trimDone": "Trimmed {trimmed}, skipped {skipped}", "muse.trimNone": "Nothing to trim", "muse.trimEmpty": "No image in this card yet — put one in a slot first.", "muse.trimFail": "Trim failed: {error}",
 			"muse.orderHint": "Drag the handle to reorder cards; drop one image onto another slot to swap them.",
@@ -2732,6 +2740,14 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-muse-add-name{font-size:12.5px;font-weight:600}
 .vig-muse-add-slots{display:flex;flex-wrap:wrap;gap:6px}
 .vig-muse-add-slots .vig-btn{height:26px;min-height:26px;padding:0 10px;font-size:11.5px}
+.vig-muse-fill{width:min(760px,100%)}
+.vig-muse-fill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;max-height:min(46dvh,380px);overflow:auto}
+.vig-muse-pick-item{position:relative}
+.vig-muse-pick-item.is-on{border-color:var(--vig-accent);box-shadow:0 0 0 2px var(--vig-ring)}
+.vig-muse-fill-badge{position:absolute;top:3px;right:3px;display:grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:var(--vig-accent);color:var(--vig-surface);font-size:10px;font-weight:700;line-height:1}
+.vig-muse-split{width:min(460px,100%)}
+.vig-muse-split-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px}
+.vig-muse-split-row>span:first-child{min-width:76px;color:var(--vig-text-muted)}
 /* 窄栏（宿主宽度不足）不摆锁标：它只占高度，会把参数面板挤到发送键上。 */
 .vig-root[data-compact="1"] .vig-brand-lockup{display:none}
 .vig-update{display:flex;flex-direction:column;gap:6px;padding:10px 2px 2px}
@@ -7203,6 +7219,11 @@ const PANEL_ID = "velapi-image-go";
 													className: "vig-mini", title: t("muse.rename"),
 													onClick: () => setDraft({ id: model.id, name: model.name })
 												}, h(Icon, { name: "edit", size: 13 })),
+												h("button", {
+													className: "vig-mini", title: `${t("muse.fill")} · ${t("muse.fillHint")}`,
+													"data-muse-fill-open": model.id,
+													onClick: () => actions.openFill(model.id)
+												}, h(Icon, { name: "image", size: 13 })),
 												h("button", {
 													className: "vig-mini", title: t("muse.trim"),
 													onClick: () => void actions.trimModels(model.id)
@@ -13276,6 +13297,9 @@ h(
 			const [modelTarget, setModelTarget] = useState(null);
 			/* 统一取名弹层：Electron 没有 window.prompt，重命名一律走这里。 */
 			const [promptDialog, setPromptDialog] = useState(null);
+			/* 查看器「裁切并分配」：选目标模特与切法 */
+			/* 模特卡「选图填充」：多选图库图，按选中顺序从起点格位往后填 */
+			const [filling, setFilling] = useState(null); // {modelId, start, trim, ids, busy}
 			const promptResolve = useRef(null);
 			const [modelSlots, setModelSlots] = useState([]);
 			const [presets, setPresets] = useState([]);
@@ -14419,6 +14443,36 @@ h(
 					setDraft((value) => `${value}${value.length === 0 ? "" : "\n"}${parts}`.slice(0, 500));
 					setView("chat");
 				},
+				openFill: (modelId) => setFilling({ modelId, start: 0, trim: true, ids: [], busy: false }),
+				closeFill: () => setFilling(null),
+				toggleFill: (assetId) => setFilling((current) => {
+					if (!current) return current;
+					const ids = current.ids.includes(assetId) ? current.ids.filter((id) => id !== assetId) : [...current.ids, assetId];
+					return { ...current, ids };
+				}),
+				runFill: async () => {
+					const current = filling;
+					if (!current || current.busy || current.ids.length === 0) return;
+					const order = (modelSlots || []).length ? modelSlots : ["front", "back", "side", "foot", "hand", "head", "ear", "chest", "thigh", "hairBack"];
+					setFilling({ ...current, busy: true });
+					try {
+						let at = Math.max(0, Math.min(order.length - 1, Number(current.start) || 0));
+						let filled = 0;
+						for (const assetId of current.ids) {
+							if (at >= order.length) break;
+							const asset = (library || []).find((item) => item.id === assetId);
+							if (!asset) continue;
+							if (await actions.setModelSlot({ modelId: current.modelId, slot: order[at], url: asset.url })) filled += 1;
+							at += 1;
+						}
+						if (current.trim && filled > 0) await actions.trimModels(current.modelId);
+						toast(t("muse.fillDone", { n: filled }));
+						setFilling(null);
+					} catch (error) {
+						toast(isMissingRoute(error) ? t("common.restartNeed") : String(error?.message ?? error), "err");
+						setFilling({ ...current, busy: false });
+					}
+				},
 				askName: (title, value = "") => new Promise((resolve) => {
 					promptResolve.current = resolve;
 					setPromptDialog({ title, value });
@@ -14722,6 +14776,70 @@ h(
 				"div",
 				{ className: "vig-root", ref: rootRef, "data-compact": wide ? "0" : "1" },
 				h("style", null, CSS),
+				filling
+					? (() => {
+							const pool = (library || []);
+							const order = (modelSlots || []).length ? modelSlots : ["front", "back", "side", "foot", "hand", "head", "ear", "chest", "thigh", "hairBack"];
+							const chosen = filling.ids;
+							return h(
+								WorkbenchDialog,
+								{ label: t("muse.fill"), onDismiss: () => actions.closeFill() },
+								h(
+									"div",
+									{ className: "vig-modal vig-muse-fill", onClick: (event) => event.stopPropagation() },
+									h("span", { className: "vig-modal-title" }, t("muse.fill")),
+									h("p", { className: "vig-muted", style: { fontSize: 12, margin: "4px 0 10px" } }, t("muse.fillHint")),
+									h(
+										"div",
+										{ className: "vig-muse-fill-grid", "data-muse-fill-grid": "1" },
+										pool.map((asset) => {
+											const index = chosen.indexOf(asset.id);
+											return h(
+												"button",
+												{
+													type: "button", key: asset.id,
+													className: `vig-muse-pick-item${index >= 0 ? " is-on" : ""}`,
+													"data-muse-fill-pick": asset.id, title: asset.name,
+													onClick: () => actions.toggleFill(asset.id)
+												},
+												h("img", { src: asset.thumbUrl || asset.url, alt: "", loading: "lazy", decoding: "async" }),
+												index >= 0 ? h("span", { className: "vig-muse-fill-badge" }, index + 1) : null
+											);
+										})
+									),
+									h(
+										"div",
+										{ className: "vig-muse-split-row" },
+										h("span", null, t("muse.fillStart")),
+										h("select", {
+											className: "vig-sel", "data-muse-fill-start": "1", value: String(filling.start),
+											onChange: (event) => setFilling({ ...filling, start: Number(event.target.value) })
+										}, order.map((slot, index) => h("option", { key: slot, value: String(index) }, `${index + 1}. ${t(`slot.${slot}`)}`)))
+									),
+									h(
+										"label",
+										{ className: "vig-ctx-row", style: { marginTop: 8 } },
+										h("input", {
+											type: "checkbox", className: "vig-ctx-check", checked: filling.trim, "data-muse-fill-trim": "1",
+											onChange: (event) => setFilling({ ...filling, trim: event.target.checked })
+										}),
+										h("span", null, t("muse.fillTrim"))
+									),
+									h(
+										"div",
+										{ style: { display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 12 } },
+										h("span", { className: "vig-muted", style: { marginRight: "auto", fontSize: 11.5 } }, t("muse.fillChosen", { n: chosen.length })),
+										h("button", { className: "vig-btn", onClick: () => actions.closeFill() }, t("common.close")),
+										h("button", {
+											className: "vig-btn is-primary", "data-muse-fill-run": "1",
+											disabled: filling.busy || chosen.length === 0,
+											onClick: () => void actions.runFill()
+										}, filling.busy ? t("common.loading") : t("muse.fillRun"))
+									)
+								)
+							);
+						})()
+					: null,
 				promptDialog
 					? h(
 							WorkbenchDialog,

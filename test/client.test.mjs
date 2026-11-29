@@ -308,6 +308,15 @@ check("注册带唯一 id", tabDef?.id === "dsh-plugin-velapi-image-go", String(
 check("priority 是档位字符串而非数字", tabDef?.priority === "extension", String(tabDef?.priority));
 check("面板席位用注册 id 当 key", mounted.slots.get("sidebar.right.pane.tab")?.options?.key === "dsh-plugin-velapi-image-go");
 check(
+  "模特卡用「选图填充」：多选 + 起点 + 顺带裁边（不再有拆图入口）",
+  SOURCE.includes('"data-muse-fill-open"') &&
+    SOURCE.includes('"data-muse-fill-grid"') &&
+    SOURCE.includes('"data-muse-fill-start"') &&
+    SOURCE.includes('"data-muse-fill-run"') &&
+    /openFill: \(modelId\) =>/.test(SOURCE) &&
+    /runFill: async \(\) =>/.test(SOURCE) &&
+    !/museSplit|viewerMuseSplit|runMuseSplit/.test(SOURCE)
+);check(
   "接管标签标题插槽：品牌标 + 标题一起渲染（宿主的 renderSlot 有注册项就用注册项）",
   /slots\.inject\("sidebar\.right\.pane\.tab\.title"/.test(SOURCE) &&
     SOURCE.includes('"data-vig-tab-title"') &&

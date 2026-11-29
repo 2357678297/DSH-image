@@ -310,6 +310,8 @@ check("面板席位用注册 id 当 key", mounted.slots.get("sidebar.right.pane.
 check(
   "模特卡用「选图填充」：多选 + 起点 + 顺带裁边（不再有拆图入口）",
   SOURCE.includes('"data-muse-fill-open"') &&
+    /"museFill\.title": "选图填充"/.test(SOURCE) &&
+    !/stateSlots/.test(SOURCE) &&
     SOURCE.includes('"data-muse-fill-grid"') &&
     SOURCE.includes('"data-muse-fill-start"') &&
     SOURCE.includes('"data-muse-fill-run"') &&

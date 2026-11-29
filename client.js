@@ -264,7 +264,7 @@ function writeConvSetting(id, settings) {
 			"nav.ps": "图片处理",
 			"nav.models": "模特素材",
 			"muse.title": "模特素材",
-			"muse.fill": "选图填充", "muse.fillHint": "多选图库里的图，按选中顺序填进格子", "muse.fillStart": "从哪一格开始", "muse.fillTrim": "填完顺带裁白边", "muse.fillRun": "填入", "muse.fillChosen": "已选 {n} 张", "muse.fillDone": "已填入 {n} 格",
+			"museFill.title": "选图填充", "museFill.hint": "多选图库里的图，按选中顺序填进格子", "museFill.start": "从哪一格开始", "museFill.trim": "填完顺带裁白边", "museFill.run": "填入", "museFill.chosen": "已选 {n} 张", "museFill.done": "已填入 {n} 格",
 			"muse.splitModel": "目标模特", "muse.splitGrid": "切几行几列", "muse.splitTrim": "填完顺带裁白边",
 			"muse.splitRun": "开始填充", "muse.splitDone": "已填入 {n} 格", "muse.splitNoModel": "先建一张模特卡再来分配。",
 			"muse.splitFail": "分配失败：{error}",
@@ -987,7 +987,7 @@ function writeConvSetting(id, settings) {
 			"nav.ps": "Image tools",
 			"nav.models": "Muse assets",
 			"muse.title": "Muse assets",
-			"muse.fill": "Fill from library", "muse.fillHint": "Pick several images; they fill the slots in selection order", "muse.fillStart": "Start at", "muse.fillTrim": "Trim after filling", "muse.fillRun": "Fill", "muse.fillChosen": "{n} selected", "muse.fillDone": "Filled {n} slots",
+			"museFill.title": "Fill from library", "museFill.hint": "Pick several images; they fill the slots in selection order", "museFill.start": "Start at", "museFill.trim": "Trim after filling", "museFill.run": "Fill", "museFill.chosen": "{n} selected", "museFill.done": "Filled {n} slots",
 			"muse.splitModel": "Target muse", "muse.splitGrid": "Rows × columns", "muse.splitTrim": "Trim each tile after filling",
 			"muse.splitRun": "Fill", "muse.splitDone": "Filled {n} slots", "muse.splitNoModel": "Create a muse card first.",
 			"muse.splitFail": "Split failed: {error}",
@@ -7220,7 +7220,7 @@ const PANEL_ID = "velapi-image-go";
 													onClick: () => setDraft({ id: model.id, name: model.name })
 												}, h(Icon, { name: "edit", size: 13 })),
 												h("button", {
-													className: "vig-mini", title: `${t("muse.fill")} · ${t("muse.fillHint")}`,
+													className: "vig-mini", title: `${t("museFill.title")} · ${t("museFill.hint")}`,
 													"data-muse-fill-open": model.id,
 													onClick: () => actions.openFill(model.id)
 												}, h(Icon, { name: "image", size: 13 })),
@@ -14466,7 +14466,7 @@ h(
 							at += 1;
 						}
 						if (current.trim && filled > 0) await actions.trimModels(current.modelId);
-						toast(t("muse.fillDone", { n: filled }));
+						toast(t("museFill.done", { n: filled }));
 						setFilling(null);
 					} catch (error) {
 						toast(isMissingRoute(error) ? t("common.restartNeed") : String(error?.message ?? error), "err");
@@ -14496,7 +14496,7 @@ h(
 				trimModels: async (id) => {
 					const scope = id ? (models || []).filter((item) => item.id === id) : (models || []);
 					const slotsOf = (item, list) => list.filter((slot) => item.slots?.[slot]).length;
-					const filledTotal = scope.reduce((sum, item) => sum + (stateSlots.length ? slotsOf(item, stateSlots) : Object.keys(item.slots || {}).length), 0);
+					const filledTotal = scope.reduce((sum, item) => sum + Object.keys(item.slots || {}).length, 0);
 					if (scope.length > 0 && filledTotal === 0) { toast(t("muse.trimEmpty")); return false; }
 					try {
 						const payload = await call("/muses/trim", { method: "POST", body: id ? { id } : {} });
@@ -14783,12 +14783,12 @@ h(
 							const chosen = filling.ids;
 							return h(
 								WorkbenchDialog,
-								{ label: t("muse.fill"), onDismiss: () => actions.closeFill() },
+								{ label: t("museFill.title"), onDismiss: () => actions.closeFill() },
 								h(
 									"div",
 									{ className: "vig-modal vig-muse-fill", onClick: (event) => event.stopPropagation() },
-									h("span", { className: "vig-modal-title" }, t("muse.fill")),
-									h("p", { className: "vig-muted", style: { fontSize: 12, margin: "4px 0 10px" } }, t("muse.fillHint")),
+									h("span", { className: "vig-modal-title" }, t("museFill.title")),
+									h("p", { className: "vig-muted", style: { fontSize: 12, margin: "4px 0 10px" } }, t("museFill.hint")),
 									h(
 										"div",
 										{ className: "vig-muse-fill-grid", "data-muse-fill-grid": "1" },
@@ -14810,7 +14810,7 @@ h(
 									h(
 										"div",
 										{ className: "vig-muse-split-row" },
-										h("span", null, t("muse.fillStart")),
+										h("span", null, t("museFill.start")),
 										h("select", {
 											className: "vig-sel", "data-muse-fill-start": "1", value: String(filling.start),
 											onChange: (event) => setFilling({ ...filling, start: Number(event.target.value) })
@@ -14823,18 +14823,18 @@ h(
 											type: "checkbox", className: "vig-ctx-check", checked: filling.trim, "data-muse-fill-trim": "1",
 											onChange: (event) => setFilling({ ...filling, trim: event.target.checked })
 										}),
-										h("span", null, t("muse.fillTrim"))
+										h("span", null, t("museFill.trim"))
 									),
 									h(
 										"div",
 										{ style: { display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 12 } },
-										h("span", { className: "vig-muted", style: { marginRight: "auto", fontSize: 11.5 } }, t("muse.fillChosen", { n: chosen.length })),
+										h("span", { className: "vig-muted", style: { marginRight: "auto", fontSize: 11.5 } }, t("museFill.chosen", { n: chosen.length })),
 										h("button", { className: "vig-btn", onClick: () => actions.closeFill() }, t("common.close")),
 										h("button", {
 											className: "vig-btn is-primary", "data-muse-fill-run": "1",
 											disabled: filling.busy || chosen.length === 0,
 											onClick: () => void actions.runFill()
-										}, filling.busy ? t("common.loading") : t("muse.fillRun"))
+										}, filling.busy ? t("common.loading") : t("museFill.run"))
 									)
 								)
 							);

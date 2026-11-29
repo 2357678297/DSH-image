@@ -264,6 +264,9 @@ function writeConvSetting(id, settings) {
 			"nav.ps": "图片处理",
 			"nav.models": "模特素材",
 			"muse.title": "模特素材",
+			"muse.trim": "边缘裁切", "muse.trimAll": "全部裁切", "muse.trimHint": "把格子里那几张图按内容边界裁掉白边，另存为新素材后填回原格。",
+			"muse.trimDone": "裁边完成：{trimmed} 张已裁，{skipped} 张无需裁切", "muse.trimNone": "没有可裁的格子", "muse.trimFail": "裁边失败：{error}",
+			"muse.orderHint": "拖动卡片左侧把手可调整顺序；把一张图拖到另一格上，两者互换。",
 			"slot.front": "全身正面", "slot.back": "全身背面", "slot.side": "全身侧面",
 			"slot.foot": "脚", "slot.hand": "手", "slot.head": "头", "slot.ear": "耳朵",
 			"slot.chest": "胸口", "slot.thigh": "大腿", "slot.hairBack": "背面全头发",
@@ -980,6 +983,9 @@ function writeConvSetting(id, settings) {
 			"nav.ps": "Image tools",
 			"nav.models": "Muse assets",
 			"muse.title": "Muse assets",
+			"muse.trim": "Trim edges", "muse.trimAll": "Trim all", "muse.trimHint": "Trim the white border of each filled slot, save the result as a new asset and put it back.",
+			"muse.trimDone": "Trimmed {trimmed}, skipped {skipped}", "muse.trimNone": "Nothing to trim", "muse.trimFail": "Trim failed: {error}",
+			"muse.orderHint": "Drag the handle to reorder cards; drop one image onto another slot to swap them.",
 			"slot.front": "Front full body", "slot.back": "Back full body", "slot.side": "Side full body",
 			"slot.foot": "Foot", "slot.hand": "Hand", "slot.head": "Head", "slot.ear": "Ear",
 			"slot.chest": "Chest", "slot.thigh": "Thigh", "slot.hairBack": "Back hair",
@@ -2706,6 +2712,10 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-muse-count{margin-left:auto;font-size:11px;color:var(--vig-text-faint);font-variant-numeric:tabular-nums;white-space:nowrap}
 .vig-muse-acts{display:flex;gap:2px;flex:none}
 .vig-muse-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.vig-muse-drag{display:grid;place-items:center;width:18px;height:18px;flex:none;color:var(--vig-text-faint);cursor:grab;border-radius:4px}
+.vig-muse-drag:hover{background:var(--vig-surface-sunken);color:var(--vig-text-muted)}
+.vig-muse-card.is-dragging{opacity:.55;outline:2px dashed var(--vig-accent-line)}
+.vig-muse-slot[draggable="true"]{cursor:grab}
 .vig-muse-slot{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;padding:0;overflow:hidden;border:1px dashed var(--vig-line-strong);border-radius:9px;background:var(--vig-surface);color:var(--vig-text-faint);cursor:pointer}
 .vig-muse-slot.is-filled{border-style:solid;border-color:var(--vig-line)}
 .vig-muse-slot img{display:block;width:100%;height:100%;object-fit:cover}
@@ -7122,6 +7132,9 @@ const PANEL_ID = "velapi-image-go";
 			const [picking, setPicking] = useState(null); // {modelId, slot}
 			/* 新建 / 改名都用应用内弹层：Electron 里没有 window.prompt。 */
 			const [draft, setDraft] = useState(null); // {id, name}
+			/* 拖动：卡片排序 / 格子互换 */
+			const [dragCard, setDragCard] = useState("");
+			const [dragSlot, setDragSlot] = useState(null); // {modelId, slot}
 			const [query, setQuery] = useState("");
 			const PAGE = 40;
 			const [shown, setShown] = useState(PAGE);
@@ -7142,6 +7155,10 @@ const PANEL_ID = "velapi-image-go";
 					h(Icon, { name: "user" }),
 					h("span", { className: "vig-item-title" }, t("muse.title")),
 					h("div", { className: "vig-spacer" }),
+					h("button", {
+						className: "vig-btn", "data-muse-trim-all": "1", title: t("muse.trimHint"),
+						onClick: () => void actions.trimModels()
+					}, h(Icon, { name: "crop", size: 13 }), t("muse.trimAll")),
 					h("button", { className: "vig-btn is-primary", "data-muse-new": "1", onClick: () => setDraft({ id: "", name: "" }) }, t("muse.new"))
 				),
 				h(
@@ -7156,10 +7173,27 @@ const PANEL_ID = "velapi-image-go";
 								state.models.map((model) =>
 									h(
 										"article",
-										{ className: "vig-muse-card", key: model.id, "data-muse-card": model.id },
+										{
+											className: `vig-muse-card${dragCard === model.id ? " is-dragging" : ""}`,
+											key: model.id, "data-muse-card": model.id,
+											onDragOver: (event) => { if (dragCard && dragCard !== model.id) event.preventDefault(); },
+											onDrop: (event) => {
+												if (!dragCard || dragCard === model.id) return;
+												event.preventDefault();
+												const ids = (state.models || []).map((item) => item.id).filter((id) => id !== dragCard);
+												const at = ids.indexOf(model.id);
+												ids.splice(at < 0 ? ids.length : at, 0, dragCard);
+												setDragCard("");
+												void actions.reorderModels(ids);
+											}
+										},
 										h(
 											"header",
 											{ className: "vig-muse-card-head" },
+											h("span", {
+												className: "vig-muse-drag", draggable: true, "data-muse-drag": model.id, title: t("muse.orderHint"),
+												onDragStart: (event) => { setDragCard(model.id); event.dataTransfer.effectAllowed = "move"; }
+											}, h(Icon, { name: "move", size: 12 })),
 											h("span", { className: "vig-muse-name" }, model.name),
 											h("span", { className: "vig-muse-count" }, t("muse.fill", { n: filled(model) })),
 											h(
@@ -7169,6 +7203,10 @@ const PANEL_ID = "velapi-image-go";
 													className: "vig-mini", title: t("muse.rename"),
 													onClick: () => setDraft({ id: model.id, name: model.name })
 												}, h(Icon, { name: "edit", size: 13 })),
+												h("button", {
+													className: "vig-mini", title: t("muse.trim"),
+													onClick: () => void actions.trimModels(model.id)
+												}, h(Icon, { name: "crop", size: 13 })),
 												h("button", {
 													className: "vig-mini is-danger", title: t("muse.delete"),
 													onClick: () => { if (window.confirm(t("muse.deleteAsk", { name: model.name }))) void actions.deleteModel(model.id); }
@@ -7187,6 +7225,24 @@ const PANEL_ID = "velapi-image-go";
 														type: "button", key: slot,
 														className: `vig-muse-slot${asset ? " is-filled" : ""}`,
 														"data-muse-slot": slot, "data-muse-model": model.id,
+														draggable: Boolean(asset),
+														onDragStart: (event) => {
+															if (!asset) return;
+															setDragSlot({ modelId: model.id, slot, url: slotUrl });
+															event.dataTransfer.effectAllowed = "move";
+														},
+														onDragOver: (event) => { if (dragSlot) event.preventDefault(); },
+														onDrop: async (event) => {
+															if (!dragSlot) return;
+															event.preventDefault();
+															const from = dragSlot;
+															setDragSlot(null);
+															if (from.modelId === model.id && from.slot === slot) return;
+															// 互换两格：先给目标格放来源图，再把来源格换成目标图（可能为空 = 移动）。
+															const targetUrl = slotUrl || "";
+															await actions.setModelSlot({ modelId: model.id, slot, url: from.url });
+															await actions.setModelSlot({ modelId: from.modelId, slot: from.slot, url: targetUrl });
+														},
 														title: asset ? `${slotLabel(slot)} · ${asset.name}` : `${slotLabel(slot)} · ${t("muse.pick")}`,
 														onClick: () => { setQuery(""); setShown(PAGE); setPicking({ modelId: model.id, slot }); }
 													},
@@ -14376,6 +14432,28 @@ h(
 				saveModel: async (model) => {
 					try {
 						const payload = await call("/muses/save", { method: "POST", body: model });
+						setModels(payload.items || []);
+						return true;
+					} catch (error) {
+						toast(String(error?.message ?? error), "err");
+						return false;
+					}
+				},
+				trimModels: async (id) => {
+					try {
+						const payload = await call("/muses/trim", { method: "POST", body: id ? { id } : {} });
+						setModels(payload.items || []);
+						if ((payload.trimmed || 0) === 0) toast(t("muse.trimNone"));
+						else toast(t("muse.trimDone", { trimmed: payload.trimmed, skipped: payload.skipped || 0 }));
+						return true;
+					} catch (error) {
+						toast(t("muse.trimFail", { error: String(error?.message ?? error) }), "err");
+						return false;
+					}
+				},
+				reorderModels: async (ids) => {
+					try {
+						const payload = await call("/muses/order", { method: "POST", body: { ids } });
 						setModels(payload.items || []);
 						return true;
 					} catch (error) {

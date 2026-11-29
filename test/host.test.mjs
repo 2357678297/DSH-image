@@ -296,6 +296,35 @@ await new Promise((resolve) => catalogServer.close(resolve));
   const renamed = await call("/muses/save", { method: "POST", body: { id: modelId, name: "模特 B" } });
   check("POST /muses/save 带 id = 改名而不是新建", renamed.status === 200 && renamed.body.item.name === "模特 B" && renamed.body.items.filter((item) => item.id === modelId).length === 1);
 
+  // 裁边：造一张四周留白的小图填进格子，裁完尺寸应变小且换成新素材
+  const padded = await (async () => {
+    // 用 sharp 造一张 60x60、中间 20x20 有内容的图（测试宿主装了 sharp 才跑）
+    try {
+      const sharp = (await import("sharp")).default;
+      const block = await sharp({ create: { width: 20, height: 20, channels: 3, background: "#3366cc" } }).png().toBuffer();
+      return await sharp({ create: { width: 60, height: 60, channels: 3, background: "#ffffff" } })
+        .composite([{ input: block, left: 20, top: 20 }])
+        .png().toBuffer();
+    } catch (error) { console.log("  [warn] trim fixture skipped:", String(error?.message ?? error).slice(0, 120)); return null; }
+  })();
+  if (padded) {
+    const up = await call("/upload", { method: "POST", body: { name: "padded.png", data: `data:image/png;base64,${padded.toString("base64")}` } });
+    const paddedUrl = up.body?.item?.url;
+    const placedPadded = await call("/muses/slot", { method: "POST", body: { modelId, slot: "hand", url: paddedUrl } });
+    const beforeBytes = placedPadded.body?.item?.slots?.hand;
+    const trimmed = await call("/muses/trim", { method: "POST", body: { id: modelId } });
+    const afterUrl = trimmed.body?.items?.find((item) => item.id === modelId)?.slots?.hand;
+    const after = afterUrl ? (await call(`/library?limit=5`)).body?.items?.find((item) => item.url === afterUrl) : null;
+    check("POST /muses/trim 裁掉四周白边并换成新的图库素材", trimmed.status === 200 && trimmed.body.trimmed >= 1 && afterUrl && afterUrl !== beforeBytes && after?.width < 60 && after?.height < 60, JSON.stringify({ trimmed: trimmed.body?.trimmed, skipped: trimmed.body?.skipped, after: after && [after.width, after.height] }));
+  } else {
+    check("POST /muses/trim 需要 sharp（本机未装则跳过）", true);
+  }
+
+  const reordered = await call("/muses/order", { method: "POST", body: { ids: [modelId] } });
+  check("POST /muses/order 保存卡片顺序", reordered.status === 200 && Array.isArray(reordered.body.items));
+  const noOrder = await call("/muses/order", { method: "POST", body: { ids: [] } });
+  check("POST /muses/order 空顺序拒收（400）", noOrder.status === 400 && noOrder.body?.code === "empty_order");
+
   const removed = await call("/muses/delete", { method: "POST", body: { id: modelId } });
   check("POST /muses/delete 删卡", removed.status === 200 && !removed.body.items.some((item) => item.id === modelId));
 }

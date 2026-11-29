@@ -1878,7 +1878,10 @@ await new Promise((resolve) => badKeyServer.close(resolve));
       return send(choice('```json\n'+JSON.stringify({prompt:refined,summary,model:'never-switch',providerId:'wrong',n:7})+'\n```'));
     }
     if (req.url === '/a/v1/models') return send({data:[{id:imageModel,kind:'image'}]});
-    if (req.url === '/a/v1/images/generations' || req.url === '/a/v1/images/edits') return send({data:[{b64_json:tinyPng}]});
+    if (req.url === '/a/v1/images/generations' || req.url === '/a/v1/images/edits') {
+      if (flavor === 'image-fail') return send({error:{message:'upstream image exploded',type:'upstream_error',code:'bad_response_status_code'}},524);
+      return send({data:[{b64_json:tinyPng}]});
+    }
     if (req.url === `/a/v1beta/models/${nativeModel}:generateContent`) return send({candidates:[{content:{parts:[{inlineData:{mimeType:'image/png',data:tinyPng}}]}}]});
     return send({error:{message:'unexpected loopback route'}},404);
   });
@@ -1943,6 +1946,14 @@ await new Promise((resolve) => badKeyServer.close(resolve));
       const failure=await run({thinking:true,images:[ref]});
       check(`思考异常 ${type}：仅一次分析请求，保留原词，不泄露并阻断生图`,failure.wire.length===1 && failure.job?.status==='failed' && failure.job.thinkingStatus==='failed' && failure.job.prompt===raw && failure.job.error?.startsWith('思考失败，未提交生图') && ![key,alternate,'fixture-private-reasoning'].some(x=>JSON.stringify(failure.job).includes(x)));
     }
+    flavor='image-fail';
+    const broken=await run({thinking:true,userText:raw});
+    const brokenDetail=broken.job?.errorDetail;
+    check('思考成功但生图失败：报错写明上游状态与原话，不只给兜底句式',
+      broken.job?.status==='failed' && broken.job.thinkingStatus==='succeeded' && brokenDetail?.status===524 &&
+      /524/.test(broken.job.error) && /upstream image exploded/.test(String(brokenDetail?.body||'')) && brokenDetail?.code==='bad_response_status_code',
+      JSON.stringify({error:broken.job?.error,detail:brokenDetail}));
+    flavor='ok';
     flavor='hold';
     const at=hits.length, canceled=await post({thinking:true,images:[ref]});
     await waitForHit(at);

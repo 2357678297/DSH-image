@@ -265,7 +265,7 @@ function writeConvSetting(id, settings) {
 			"nav.models": "模特素材",
 			"muse.title": "模特素材",
 			"muse.trim": "边缘裁切", "muse.trimAll": "全部裁切", "muse.trimHint": "把格子里那几张图按内容边界裁掉白边，另存为新素材后填回原格。",
-			"muse.trimDone": "裁边完成：{trimmed} 张已裁，{skipped} 张无需裁切", "muse.trimNone": "没有可裁的格子", "muse.trimFail": "裁边失败：{error}",
+			"muse.trimDone": "裁边完成：{trimmed} 张已裁，{skipped} 张无需裁切", "muse.trimNone": "没有可裁的格子", "muse.trimEmpty": "这张卡还没有图：先点空格从图库选一张，再来裁切。", "muse.trimFail": "裁边失败：{error}",
 			"muse.orderHint": "拖动卡片左侧把手可调整顺序；把一张图拖到另一格上，两者互换。",
 			"slot.front": "全身正面", "slot.back": "全身背面", "slot.side": "全身侧面",
 			"slot.foot": "脚", "slot.hand": "手", "slot.head": "头", "slot.ear": "耳朵",
@@ -984,7 +984,7 @@ function writeConvSetting(id, settings) {
 			"nav.models": "Muse assets",
 			"muse.title": "Muse assets",
 			"muse.trim": "Trim edges", "muse.trimAll": "Trim all", "muse.trimHint": "Trim the white border of each filled slot, save the result as a new asset and put it back.",
-			"muse.trimDone": "Trimmed {trimmed}, skipped {skipped}", "muse.trimNone": "Nothing to trim", "muse.trimFail": "Trim failed: {error}",
+			"muse.trimDone": "Trimmed {trimmed}, skipped {skipped}", "muse.trimNone": "Nothing to trim", "muse.trimEmpty": "No image in this card yet — put one in a slot first.", "muse.trimFail": "Trim failed: {error}",
 			"muse.orderHint": "Drag the handle to reorder cards; drop one image onto another slot to swap them.",
 			"slot.front": "Front full body", "slot.back": "Back full body", "slot.side": "Side full body",
 			"slot.foot": "Foot", "slot.hand": "Hand", "slot.head": "Head", "slot.ear": "Ear",
@@ -14440,6 +14440,10 @@ h(
 					}
 				},
 				trimModels: async (id) => {
+					const scope = id ? (models || []).filter((item) => item.id === id) : (models || []);
+					const slotsOf = (item, list) => list.filter((slot) => item.slots?.[slot]).length;
+					const filledTotal = scope.reduce((sum, item) => sum + (stateSlots.length ? slotsOf(item, stateSlots) : Object.keys(item.slots || {}).length), 0);
+					if (scope.length > 0 && filledTotal === 0) { toast(t("muse.trimEmpty")); return false; }
 					try {
 						const payload = await call("/muses/trim", { method: "POST", body: id ? { id } : {} });
 						setModels(payload.items || []);
@@ -14447,7 +14451,7 @@ h(
 						else toast(t("muse.trimDone", { trimmed: payload.trimmed, skipped: payload.skipped || 0 }));
 						return true;
 					} catch (error) {
-						toast(t("muse.trimFail", { error: String(error?.message ?? error) }), "err");
+						toast(isMissingRoute(error) ? t("common.restartNeed") : t("muse.trimFail", { error: String(error?.message ?? error) }), "err");
 						return false;
 					}
 				},
@@ -15003,6 +15007,11 @@ h(
 		 * 我们的工作台是里面一个 tab —— 不遮住对话区，也不用浮层。
 		 * 服务由 `dsh-client-ui-sidebar-right` 提供，名字在 exports.inject 里声明过。
 		 */
+		/** 宿主是不是缺这条路由（老宿主）：报错原文里带「未知端点 / not_found」。 */
+		function isMissingRoute(error) {
+			return /未知端点|unknown endpoint|not_found|Cannot POST|Cannot GET/i.test(String(error?.message ?? error));
+		}
+
 		let sidebarRight = null;
 		function openWorkbench() {
 			try {

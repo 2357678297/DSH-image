@@ -1651,6 +1651,14 @@ await new Promise((resolve) => badKeyServer.close(resolve));
     local.body?.ok === true && fs.existsSync(local.body.path) && String(local.body.fileUrl || "").startsWith("file:///"),
     JSON.stringify({ lib0: lib[0]?.url ?? null, fileName, diskFiles, local: local.body })
   );
+  process.env.VIG_NO_CLIPBOARD = "1";
+  const clipText = await call("/clipboard/text", { method: "POST", body: { text: "复制这段文字" } });
+  check("POST /clipboard/text：写不了剪贴板时如实回 501，不假装成功", clipText.status === 501 && clipText.body?.code === "no_clipboard", JSON.stringify(clipText.body));
+  const clipEmpty = await call("/clipboard/text", { method: "POST", body: { text: "" } });
+  check("POST /clipboard/text 空文本拒收（400）", clipEmpty.status === 400 && clipEmpty.body?.code === "empty_text");
+  const localUpload = await call(`/asset/local?file=${encodeURIComponent(String((await call("/upload", { method: "POST", body: { name: "path.png", data: `data:image/png;base64,${tinyPng}` } })).body?.item?.url || "").split("/").pop())}&kind=upload`);
+  check("/asset/local?kind=upload 也能给出上传图的本地路径", localUpload.status === 200 && String(localUpload.body?.path || "").includes("uploads"), JSON.stringify(localUpload.body));
+
   const savedAs = await call("/asset/save-as", { method: "POST", body: { file: fileName, name: "另存的名字.png" } });
   check("POST /asset/save-as 按给定名字存到保存目录", savedAs.status === 200 && String(savedAs.body?.path || "").endsWith("另存的名字.png") && fs.existsSync(savedAs.body.path));
   const savedNoName = await call("/asset/save-as", { method: "POST", body: { file: "..\\config.json" } });

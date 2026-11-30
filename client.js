@@ -14480,11 +14480,13 @@ h(
 					}
 				},
 				copyAssetPath: async (image) => {
-					const name = String(image?.url || "").split("?")[0].split("/").pop() || "";
+					const url = String(image?.url || "");
+					const name = url.split("?")[0].split("/").pop() || "";
+					const kind = url.includes("/upload/") ? "upload" : url.includes("/preset/") ? "preset" : "library";
 					try {
-						const payload = await call(`/asset/local?file=${encodeURIComponent(name)}`);
-						await navigator.clipboard.writeText(payload.path);
-						toast(t("asset.pathCopied"));
+						const payload = await call(`/asset/local?file=${encodeURIComponent(name)}&kind=${kind}`);
+						if (await copyText(payload.path)) toast(t("asset.pathCopied"));
+						else toast(payload.path, "err");
 					} catch (error) {
 						toast(String(error?.message ?? error), "err");
 					}
@@ -14492,12 +14494,8 @@ h(
 				copyResultUrl: async (image) => {
 					const remote = String(image?.remoteUrl || "").trim();
 					const absolute = remote || new URL(image?.url || "", window.location.origin).toString();
-					try {
-						await navigator.clipboard.writeText(absolute);
-						toast(t("asset.urlCopied"));
-					} catch (error) {
-						toast(absolute, "err");
-					}
+					if (await copyText(absolute)) toast(t("asset.urlCopied"));
+					else toast(absolute, "err");
 				},
 				openFill: (modelId) => setFilling({ modelId, start: 0, trim: true, ids: [], busy: false }),
 				closeFill: () => setFilling(null),
@@ -15185,6 +15183,19 @@ h(
 		 * 我们的工作台是里面一个 tab —— 不遮住对话区，也不用浮层。
 		 * 服务由 `dsh-client-ui-sidebar-right` 提供，名字在 exports.inject 里声明过。
 		 */
+		/** 复制一段文字：navigator.clipboard 在桌面壳里常常不可用，失败就交给宿主写系统剪贴板。 */
+		async function copyText(value) {
+			const text = String(value ?? "");
+			if (!text) return false;
+			try {
+				if (navigator?.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; }
+			} catch { /* 落到宿主 */ }
+			try {
+				const payload = await call("/clipboard/text", { method: "POST", body: { text } });
+				return payload?.ok === true;
+			} catch { return false; }
+		}
+
 		/** 宿主是不是缺这条路由（老宿主）：报错原文里带「未知端点 / not_found」。 */
 		function isMissingRoute(error) {
 			return /未知端点|unknown endpoint|not_found|Cannot POST|Cannot GET/i.test(String(error?.message ?? error));

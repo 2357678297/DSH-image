@@ -2721,7 +2721,14 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-muse-name{font-size:13.5px;font-weight:600;color:var(--vig-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vig-muse-count{margin-left:auto;font-size:11px;color:var(--vig-text-faint);font-variant-numeric:tabular-nums;white-space:nowrap}
 .vig-muse-acts{display:flex;gap:2px;flex:none}
-.vig-muse-slots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:minmax(150px,1.26fr) minmax(120px,1fr) minmax(120px,1fr);gap:8px}
+.vig-muse-sheet{display:flex;gap:1px;aspect-ratio:6336 / 2688;background:var(--vig-line);border:1px solid var(--vig-line);border-radius:10px;overflow:hidden}
+.vig-muse-tall{display:flex;gap:1px;flex:2718 1 0;min-width:0}
+.vig-muse-right{display:flex;flex-direction:column;gap:1px;flex:3614 1 0;min-width:0}
+.vig-muse-row{display:flex;gap:1px;min-height:0}
+.vig-muse-row[data-muse-row="1"]{flex:1031 1 0}
+.vig-muse-row[data-muse-row="2"]{flex:836 1 0}
+.vig-muse-row[data-muse-row="3"]{flex:821 1 0}
+.vig-muse-row[data-muse-row="extra"]{flex:0 0 auto}
 .vig-muse-drag{display:grid;place-items:center;width:18px;height:18px;flex:none;color:var(--vig-text-faint);cursor:grab;border-radius:4px}
 .vig-muse-drag:hover{background:var(--vig-surface-sunken);color:var(--vig-text-muted)}
 .vig-muse-card.is-dragging{opacity:.55;outline:2px dashed var(--vig-accent-line)}
@@ -2729,10 +2736,10 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-muse-slot-tag{position:absolute;left:4px;top:4px;max-width:calc(100% - 8px);padding:1px 5px;border-radius:6px;background:rgba(11,11,12,.62);color:#fff;font-size:10px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .vig-muse-slot-edit{position:absolute;right:4px;bottom:4px;display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.92);color:#0b0b0c;box-shadow:0 1px 2px rgba(0,0,0,.2);opacity:0;transition:opacity .15s;cursor:pointer}
 .vig-muse-slot:hover .vig-muse-slot-edit,.vig-muse-slot:focus-visible .vig-muse-slot-edit{opacity:1}
-.vig-muse-slot{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:0;overflow:hidden;border:1px dashed var(--vig-line-strong);border-radius:10px;background:var(--vig-surface-sunken);color:var(--vig-text-faint);cursor:pointer}
-.vig-muse-slot.is-filled{border-style:solid;border-color:var(--vig-line)}
-.vig-muse-slot img{display:block;width:100%;height:100%;object-fit:contain}
-.vig-muse-slot:hover{border-color:var(--vig-accent-line);background:var(--vig-surface-sunken)}
+.vig-muse-slot{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;padding:0;overflow:hidden;border:0;border-radius:0;background:var(--vig-surface-sunken);color:var(--vig-text-faint);cursor:pointer}
+.vig-muse-slot.is-filled{background:var(--vig-surface)}
+.vig-muse-slot img{display:block;width:100%;height:100%;object-fit:cover}
+.vig-muse-slot:hover{background:var(--vig-surface-sunken)}
 .vig-muse-slot-empty{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;line-height:1.25;text-align:center;padding:2px}
 .vig-muse-pick{width:min(720px,100%)}
 .vig-muse-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;max-height:min(52dvh,420px);overflow:auto}
@@ -7246,10 +7253,9 @@ const PANEL_ID = "velapi-image-go";
 												}, h(Icon, { name: "trash", size: 13 }))
 											)
 										),
-										h(
-											"div",
-											{ className: "vig-muse-slots" },
-											slots.map((slot) => {
+										(() => {
+											const SLOT_W = { front: 954, side: 782, back: 982, head: 960, ear: 842, eye: 915, hairBack: 894, hand: 1142, browEye: 1145, chest: 1324, thigh: 1142, foot: 1145, feetFront: 1324 };
+											const slotButton = (slot) => {
 												const slotUrl = model.slots?.[slot] || "";
 												const asset = assetByUrl[slotUrl] || (slotUrl ? { url: slotUrl, name: slotUrl.split("/").pop() } : null);
 												return h(
@@ -7257,8 +7263,8 @@ const PANEL_ID = "velapi-image-go";
 													{
 														type: "button", key: slot,
 														className: `vig-muse-slot${asset ? " is-filled" : ""}`,
-														style: { gridArea: SLOT_CELL[slot] || "auto" },
 														"data-muse-slot": slot, "data-muse-model": model.id,
+													style: { flex: `${SLOT_W[slot] || 1} 1 0` },
 														draggable: Boolean(asset),
 														onDragStart: (event) => {
 															if (!asset) return;
@@ -7272,7 +7278,6 @@ const PANEL_ID = "velapi-image-go";
 															const from = dragSlot;
 															setDragSlot(null);
 															if (from.modelId === model.id && from.slot === slot) return;
-															// 互换两格：先给目标格放来源图，再把来源格换成目标图（可能为空 = 移动）。
 															const targetUrl = slotUrl || "";
 															await actions.setModelSlot({ modelId: model.id, slot, url: from.url });
 															await actions.setModelSlot({ modelId: from.modelId, slot: from.slot, url: targetUrl });
@@ -7295,8 +7300,21 @@ const PANEL_ID = "velapi-image-go";
 														onClick: (event) => { event.stopPropagation(); setQuery(""); setShown(PAGE); setPicking({ modelId: model.id, slot }); }
 													}, h(Icon, { name: "edit", size: 11 })) : null
 												);
-											})
-										)
+											};
+											const TALL = ["front", "side", "back"];
+											const RIGHT = [["head", "ear", "eye", "hairBack"], ["hand", "browEye", "chest"], ["thigh", "foot", "feetFront"]];
+											const rest = slots.filter((slot) => !TALL.includes(slot) && !RIGHT.flat().includes(slot));
+											return h(
+												"div",
+												{ className: "vig-muse-sheet" },
+												h("div", { className: "vig-muse-tall" }, TALL.filter((slot) => slots.includes(slot)).map(slotButton)),
+												h("div", { className: "vig-muse-right" },
+													RIGHT.map((row, index) => h("div", { className: "vig-muse-row", key: index, "data-muse-row": index + 1 },
+														row.filter((slot) => slots.includes(slot)).map(slotButton))),
+													rest.length ? h("div", { className: "vig-muse-row", "data-muse-row": "extra" }, rest.map(slotButton)) : null
+												)
+											);
+										})()
 									)
 								)
 							)

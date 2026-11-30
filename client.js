@@ -274,6 +274,7 @@ function writeConvSetting(id, settings) {
 			"slot.front": "全身正面", "slot.back": "全身背面", "slot.side": "全身侧面",
 			"slot.foot": "脚", "slot.hand": "手", "slot.head": "头", "slot.ear": "耳朵",
 			"slot.chest": "胸口", "slot.thigh": "大腿", "slot.hairBack": "背面全头发",
+			"slot.eye": "眼睛特写", "slot.browEye": "眉眼细节", "slot.feetFront": "双脚正面",
 			"muse.sub": "一位模特一张卡；十格固定：全身正 / 背 / 侧，加脚、手、头、耳朵、胸口、大腿、背面全头发。",
 			"muse.new": "新建模特",
 			"muse.empty": "还没有模特。新建一张卡，再把图库里的图逐格放进去。",
@@ -997,6 +998,7 @@ function writeConvSetting(id, settings) {
 			"slot.front": "Front full body", "slot.back": "Back full body", "slot.side": "Side full body",
 			"slot.foot": "Foot", "slot.hand": "Hand", "slot.head": "Head", "slot.ear": "Ear",
 			"slot.chest": "Chest", "slot.thigh": "Thigh", "slot.hairBack": "Back hair",
+			"slot.eye": "Eye", "slot.browEye": "Brow & eye", "slot.feetFront": "Feet (front)",
 			"muse.sub": "One card per muse. Ten fixed slots: full-body front / back / side, plus foot, hand, head, ear, chest, thigh and back hair.",
 			"muse.new": "New muse",
 			"muse.empty": "No muse yet. Create a card, then drop library images into its slots.",
@@ -2719,7 +2721,7 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-muse-name{font-size:13.5px;font-weight:600;color:var(--vig-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vig-muse-count{margin-left:auto;font-size:11px;color:var(--vig-text-faint);font-variant-numeric:tabular-nums;white-space:nowrap}
 .vig-muse-acts{display:flex;gap:2px;flex:none}
-.vig-muse-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.vig-muse-slots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:minmax(150px,1.26fr) minmax(120px,1fr) minmax(120px,1fr);gap:8px}
 .vig-muse-drag{display:grid;place-items:center;width:18px;height:18px;flex:none;color:var(--vig-text-faint);cursor:grab;border-radius:4px}
 .vig-muse-drag:hover{background:var(--vig-surface-sunken);color:var(--vig-text-muted)}
 .vig-muse-card.is-dragging{opacity:.55;outline:2px dashed var(--vig-accent-line)}
@@ -2727,7 +2729,7 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-muse-slot-tag{position:absolute;left:4px;top:4px;max-width:calc(100% - 8px);padding:1px 5px;border-radius:6px;background:rgba(11,11,12,.62);color:#fff;font-size:10px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .vig-muse-slot-edit{position:absolute;right:4px;bottom:4px;display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.92);color:#0b0b0c;box-shadow:0 1px 2px rgba(0,0,0,.2);opacity:0;transition:opacity .15s;cursor:pointer}
 .vig-muse-slot:hover .vig-muse-slot-edit,.vig-muse-slot:focus-visible .vig-muse-slot-edit{opacity:1}
-.vig-muse-slot{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;padding:0;overflow:hidden;border:1px dashed var(--vig-line-strong);border-radius:10px;background:var(--vig-surface-sunken);color:var(--vig-text-faint);cursor:pointer}
+.vig-muse-slot{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:0;overflow:hidden;border:1px dashed var(--vig-line-strong);border-radius:10px;background:var(--vig-surface-sunken);color:var(--vig-text-faint);cursor:pointer}
 .vig-muse-slot.is-filled{border-style:solid;border-color:var(--vig-line)}
 .vig-muse-slot img{display:block;width:100%;height:100%;object-fit:contain}
 .vig-muse-slot:hover{border-color:var(--vig-accent-line);background:var(--vig-surface-sunken)}
@@ -5250,7 +5252,7 @@ const PANEL_ID = "velapi-image-go";
 				},
 				/* 编辑当前会话的下一次请求：默认按字段改，需要时切到自定义 JSON。 */
 				modelTarget ? (() => {
-					const slots = state.modelSlots?.length ? state.modelSlots : ["front", "back", "side", "foot", "hand", "head", "ear", "chest", "thigh", "hairBack"];
+					const slots = state.modelSlots?.length ? state.modelSlots : ["front", "side", "back", "head", "ear", "eye", "hairBack", "hand", "browEye", "chest", "thigh", "foot", "feetFront"];
 					const pool = state.models || [];
 					const drop = async (model, slot) => {
 						const ok = await actions.setModelSlot({ modelId: model.id, slot, url: modelTarget.url });
@@ -7145,7 +7147,14 @@ const PANEL_ID = "velapi-image-go";
 
 		/** 模特素材：一卡一模特，卡内十格；每格从图库挑一张，空着就摆提示位。 */
 		function ModelsView({ state, actions }) {
-			const slots = state.modelSlots?.length ? state.modelSlots : ["front", "back", "side", "foot", "hand", "head", "ear", "chest", "thigh", "hairBack"];
+			const slots = state.modelSlots?.length ? state.modelSlots : ["front", "side", "back", "head", "ear", "eye", "hairBack", "hand", "browEye", "chest", "thigh", "foot", "feetFront"];
+			/* 原图排版：左侧三张竖版全身跨三行，右侧第一行 4 格、第二行 3 格、第三行 3 格。 */
+			const SLOT_CELL = {
+				front: "1 / 1 / 4 / 2", side: "1 / 2 / 4 / 3", back: "1 / 3 / 4 / 4",
+				head: "1 / 4 / 2 / 5", ear: "1 / 5 / 2 / 6", eye: "1 / 6 / 2 / 7", hairBack: "1 / 7 / 2 / 8",
+				hand: "2 / 4 / 3 / 5", browEye: "2 / 5 / 3 / 6", chest: "2 / 6 / 3 / 7",
+				thigh: "3 / 4 / 4 / 5", foot: "3 / 5 / 4 / 6", feetFront: "3 / 6 / 4 / 7"
+			};
 			const assets = state.library || [];
 			const assetByUrl = useMemo(() => Object.fromEntries(assets.map((item) => [item.url, item])), [assets]);
 			const [picking, setPicking] = useState(null); // {modelId, slot}
@@ -7248,6 +7257,7 @@ const PANEL_ID = "velapi-image-go";
 													{
 														type: "button", key: slot,
 														className: `vig-muse-slot${asset ? " is-filled" : ""}`,
+														style: { gridArea: SLOT_CELL[slot] || "auto" },
 														"data-muse-slot": slot, "data-muse-model": model.id,
 														draggable: Boolean(asset),
 														onDragStart: (event) => {
@@ -14467,7 +14477,7 @@ h(
 				runFill: async () => {
 					const current = filling;
 					if (!current || current.busy || current.ids.length === 0) return;
-					const order = (modelSlots || []).length ? modelSlots : ["front", "back", "side", "foot", "hand", "head", "ear", "chest", "thigh", "hairBack"];
+					const order = (modelSlots || []).length ? modelSlots : ["front", "side", "back", "head", "ear", "eye", "hairBack", "hand", "browEye", "chest", "thigh", "foot", "feetFront"];
 					setFilling({ ...current, busy: true });
 					try {
 						let at = Math.max(0, Math.min(order.length - 1, Number(current.start) || 0));
@@ -14794,7 +14804,7 @@ h(
 				filling
 					? (() => {
 							const pool = (library || []);
-							const order = (modelSlots || []).length ? modelSlots : ["front", "back", "side", "foot", "hand", "head", "ear", "chest", "thigh", "hairBack"];
+							const order = (modelSlots || []).length ? modelSlots : ["front", "side", "back", "head", "ear", "eye", "hairBack", "hand", "browEye", "chest", "thigh", "foot", "feetFront"];
 							const chosen = filling.ids;
 							return h(
 								WorkbenchDialog,

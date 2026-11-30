@@ -272,7 +272,7 @@ await new Promise((resolve) => catalogServer.close(resolve));
   check("POST /muses/save 建卡：返回 id 与名字", created.status === 200 && !!modelId && created.body.item.name === "模特 A", JSON.stringify(created.body?.item?.name));
 
   const list = await call("/muses");
-  check("GET /muses 列出模特与十格定义", list.status === 200 && list.body.items.some((item) => item.id === modelId) && list.body.slots.includes("hairBack"));
+  check("GET /muses 列出模特与十三格定义", list.status === 200 && list.body.items.some((item) => item.id === modelId) && list.body.slots.includes("hairBack"));
 
   const uploaded = await call("/upload", { method: "POST", body: { name: "muse.png", data: `data:image/png;base64,${tinyPng}` } });
   const uploadId = uploaded.body?.item?.id;

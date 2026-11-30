@@ -2713,20 +2713,23 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 /* ---------------- 模特素材 ---------------- */
 .vig-muse-body{display:flex;flex-direction:column;gap:12px;overflow:auto;padding:12px 14px 24px}
 .vig-muse-sub{margin:0;font-size:12px;line-height:1.6}
-.vig-muse-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.vig-muse-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),520px));justify-content:start;gap:14px}
 .vig-muse-card{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;border:1px solid var(--vig-line);border-radius:var(--vig-r-card);background:var(--vig-surface-soft)}
 .vig-muse-card-head{display:flex;align-items:center;gap:8px;min-width:0}
 .vig-muse-name{font-size:13.5px;font-weight:600;color:var(--vig-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vig-muse-count{margin-left:auto;font-size:11px;color:var(--vig-text-faint);font-variant-numeric:tabular-nums;white-space:nowrap}
 .vig-muse-acts{display:flex;gap:2px;flex:none}
-.vig-muse-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.vig-muse-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .vig-muse-drag{display:grid;place-items:center;width:18px;height:18px;flex:none;color:var(--vig-text-faint);cursor:grab;border-radius:4px}
 .vig-muse-drag:hover{background:var(--vig-surface-sunken);color:var(--vig-text-muted)}
 .vig-muse-card.is-dragging{opacity:.55;outline:2px dashed var(--vig-accent-line)}
-.vig-muse-slot[draggable="true"]{cursor:grab}
-.vig-muse-slot{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;padding:0;overflow:hidden;border:1px dashed var(--vig-line-strong);border-radius:9px;background:var(--vig-surface);color:var(--vig-text-faint);cursor:pointer}
+.vig-muse-slot[draggable="true"]{cursor:zoom-in}
+.vig-muse-slot-tag{position:absolute;left:4px;top:4px;max-width:calc(100% - 8px);padding:1px 5px;border-radius:6px;background:rgba(11,11,12,.62);color:#fff;font-size:10px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.vig-muse-slot-edit{position:absolute;right:4px;bottom:4px;display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.92);color:#0b0b0c;box-shadow:0 1px 2px rgba(0,0,0,.2);opacity:0;transition:opacity .15s;cursor:pointer}
+.vig-muse-slot:hover .vig-muse-slot-edit,.vig-muse-slot:focus-visible .vig-muse-slot-edit{opacity:1}
+.vig-muse-slot{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;padding:0;overflow:hidden;border:1px dashed var(--vig-line-strong);border-radius:10px;background:var(--vig-surface-sunken);color:var(--vig-text-faint);cursor:pointer}
 .vig-muse-slot.is-filled{border-style:solid;border-color:var(--vig-line)}
-.vig-muse-slot img{display:block;width:100%;height:100%;object-fit:cover}
+.vig-muse-slot img{display:block;width:100%;height:100%;object-fit:contain}
 .vig-muse-slot:hover{border-color:var(--vig-accent-line);background:var(--vig-surface-sunken)}
 .vig-muse-slot-empty{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;line-height:1.25;text-align:center;padding:2px}
 .vig-muse-pick{width:min(720px,100%)}
@@ -7265,11 +7268,22 @@ const PANEL_ID = "velapi-image-go";
 															await actions.setModelSlot({ modelId: from.modelId, slot: from.slot, url: targetUrl });
 														},
 														title: asset ? `${slotLabel(slot)} · ${asset.name}` : `${slotLabel(slot)} · ${t("muse.pick")}`,
-														onClick: () => { setQuery(""); setShown(PAGE); setPicking({ modelId: model.id, slot }); }
+														onClick: () => {
+															if (asset) {
+																actions.openViewer([{ url: asset.url, name: `${model.name} · ${slotLabel(slot)}` }], 0, "library");
+																return;
+															}
+															setQuery(""); setShown(PAGE); setPicking({ modelId: model.id, slot });
+														}
 													},
 													asset
 														? h("img", { src: asset.thumbUrl || asset.url, alt: "", loading: "lazy", decoding: "async" })
-														: h("span", { className: "vig-muse-slot-empty" }, h(Icon, { name: "plus", size: 14 }), h("span", null, slotLabel(slot)))
+														: h("span", { className: "vig-muse-slot-empty" }, h(Icon, { name: "plus", size: 14 }), h("span", null, slotLabel(slot))),
+													asset ? h("span", { className: "vig-muse-slot-tag" }, slotLabel(slot)) : null,
+													asset ? h("span", {
+														className: "vig-muse-slot-edit", title: t("muse.pick"),
+														onClick: (event) => { event.stopPropagation(); setQuery(""); setShown(PAGE); setPicking({ modelId: model.id, slot }); }
+													}, h(Icon, { name: "edit", size: 11 })) : null
 												);
 											})
 										)

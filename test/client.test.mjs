@@ -2709,7 +2709,7 @@ check(
   }
   /* 结果卡：图片自己一张卡，下面三个动作是纯文字按键（以前那块白底面板+分隔线像又一张卡） */
   check(
-    "结果卡：图片单独一个圆角框，六个动作无底色、无分隔线、排一行（短名字 + title 全称）",
+    "结果卡：图片单独一个圆角框，动作只有另存为 / 复制路径 / 复制结果URL（外加重绘·宫格·模特·删除）",
     (() => {
       const shot = renderToStaticMarkup(
         React.createElement(w.Shot, {
@@ -2722,11 +2722,14 @@ check(
       return (
         shot.includes('class="vig-shot-img"') &&
         shot.includes('class="vig-shot"') &&
-        (shot.match(/class="vig-mini vig-shot-act(?: is-danger)?"/g) || []).length === 6 && shot.includes('data-grid-open="1"') &&
+        shot.includes('data-shot-save-as="1"') &&
+        shot.includes('data-shot-copy-path="1"') &&
+        shot.includes('data-shot-copy-url="1"') &&
+        shot.includes('data-grid-open="1"') &&
         shot.includes('title="用这张重绘"') &&
-        shot.includes('title="复制链接"') &&
-        shot.includes('title="保存一份到本地文件夹') &&
-        shot.includes('title="打开原图"') &&
+        shot.includes('title="另存为"') &&
+        shot.includes('title="复制路径"') &&
+        shot.includes('title="复制结果URL"') &&
         shot.includes('title="删除本轮所有结果（图库素材保留）"') &&
         shot.includes('aria-label="删除本轮所有结果（图库素材保留）"') &&
         /\.vig-shot-bar \.vig-shot-act\.is-danger\{[^}]*color:var\(--vig-danger\)/.test(SOURCE) &&
@@ -2735,7 +2738,7 @@ check(
         /\.vig-shot-bar \.vig-shot-act\{[^}]*border-radius:var\(--vig-r-pill\)/.test(SOURCE)
       );
     })(),
-    "vig-shot-img / 6 个 vig-shot-act 图标"
+    "vig-shot-img / 另存为·复制路径·复制结果URL"
   );
   /* 结果图只作缩略预览：单图受尺寸上限约束，多图网格排列 */
   check(
@@ -2770,7 +2773,7 @@ check(
       { assetId: "a2", name: "dog.png", url: "/api/velapi-image-go/asset/a2.png", width: 512, height: 512, model: "nano-banana-2.1", size: "512x512", prompt: "一只柴犬" }
     ];
     const viewer = renderToStaticMarkup(
-      React.createElement(ui.ImageViewer, { items: ITEMS, index: 0, onClose: () => {}, onIndex: () => {}, onToast: () => {}, onUseReference: () => {}, onEdit: () => {}, onDelete: () => {}, onSave: () => {}, onCopy: () => {} })
+      React.createElement(ui.ImageViewer, { items: ITEMS, index: 0, onClose: () => {}, onIndex: () => {}, onToast: () => {}, onUseReference: () => {}, onEdit: () => {}, onDelete: () => {}, onSave: () => {}, onCopy: () => {}, onSaveAs: () => {}, onCopyPath: () => {}, onCopyUrl: () => {} })
     );
     check(
       "查看器：标题 / 计数 / 提示词 / 元信息都在，大图铺在舞台里",
@@ -2783,17 +2786,18 @@ check(
         viewer.includes('src="/api/velapi-image-go/asset/a1.png"')
     );
     check(
-      "查看器：上一张 / 下一张 + 用作参考图 / 图片处理 / 保存到本地 / 复制图片 / 删除 都在（有回调才给）",
+      "查看器：上一张 / 下一张 + 用作参考图 / 图片处理 / 另存为 / 复制路径 / 复制结果URL / 删除 都在（有回调才给）",
       viewer.includes("vig-viewer-nav is-prev") &&
         viewer.includes("vig-viewer-nav is-next") &&
         viewer.includes("用作参考图") &&
         viewer.includes("图片处理") &&
-        viewer.includes("保存到本地") &&
-        viewer.includes("复制图片") &&
+        viewer.includes("另存为") &&
+        viewer.includes("复制路径") &&
+        viewer.includes("复制结果URL") &&
         viewer.includes("删除") &&
         (() => {
           const bare = renderToStaticMarkup(React.createElement(ui.ImageViewer, { items: ITEMS, index: 0, onClose: () => {}, onIndex: () => {} }));
-          return bare.includes("vig-viewer-nav is-prev") && !bare.includes("用作参考图") && !bare.includes("图片处理") && !bare.includes("删除") && !bare.includes("复制图片");
+          return bare.includes("vig-viewer-nav is-prev") && !bare.includes("用作参考图") && !bare.includes("图片处理") && !bare.includes("删除") && !bare.includes("复制路径");
         })()
     );
     check(
@@ -2981,7 +2985,11 @@ check(
         /call\("\/asset\/export", \{ method: "POST", body: \{ files: \[name\] \} \}\)/.test(SOURCE) &&
         /t\("common\.savedTo", \{ path: saved \}\)/.test(SOURCE) &&
         /onSave: actions\.exportAsset/.test(SOURCE) &&
-        /onSave \? h\("button", \{ className: "vig-btn is-ghost is-sm", title: t\("chat\.saveTitle"\)/.test(SOURCE) &&
+        /saveAs: async \(image\) => \{/.test(SOURCE) === false &&
+        /saveAssetAs: async \(image\) => \{/.test(SOURCE) &&
+        /copyAssetPath: async \(image\) => \{/.test(SOURCE) &&
+        /copyResultUrl: async \(image\) => \{/.test(SOURCE) &&
+        /call\("\/asset\/save-as", \{ method: "POST", body: \{ file: name \} \}\)/.test(SOURCE) &&
         /onClick: \(\) => void actions\.exportAsset\(asset\)/.test(SOURCE)
     );
   }

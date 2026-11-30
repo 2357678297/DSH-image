@@ -848,6 +848,9 @@ function writeConvSetting(id, settings) {
 			"viewer.fit": "适应窗口",
 			"viewer.actual": "原始大小",
 			"viewer.hint": "滚轮缩放 · 拖动平移 · ←/→ 切换 · Esc 关闭",
+			"asset.saveAs": "另存为", "asset.copyPath": "复制路径", "asset.copyUrl": "复制结果URL",
+			"asset.saved": "已另存到 {path}", "asset.pathCopied": "路径已复制", "asset.urlCopied": "结果 URL 已复制",
+			"asset.noDialog": "当前宿主没有系统保存对话框：用「保存到本地」存到保存目录", "asset.saveCanceled": "已取消",
 			"viewer.useRef": "用作参考图",
 			"viewer.quad": "四点变形（角点可拖出图外）",
 			"viewer.quadTip": "拖四个角，可以拖出图外；凹四边形解不出透视，Esc 退出",
@@ -1436,6 +1439,9 @@ function writeConvSetting(id, settings) {
 			"viewer.fit": "Fit",
 			"viewer.actual": "Actual size",
 			"viewer.hint": "Wheel to zoom · drag to pan · ←/→ to switch · Esc to close",
+			"asset.saveAs": "Save as", "asset.copyPath": "Copy path", "asset.copyUrl": "Copy result URL",
+			"asset.saved": "Saved to {path}", "asset.pathCopied": "Path copied", "asset.urlCopied": "Result URL copied",
+			"asset.noDialog": "This host has no system save dialog — use Save to folder instead", "asset.saveCanceled": "Canceled",
 			"viewer.useRef": "Use as reference",
 			"viewer.quad": "Four-point warp (handles can leave the image)",
 			"viewer.quadTip": "Drag the 4 corners — they may go outside the image; Esc to exit",
@@ -3995,28 +4001,20 @@ const PANEL_ID = "velapi-image-go";
 					h(
 						"button",
 						{
-							className: "vig-mini vig-shot-act",
-							title: t("chat.copy"),
-							"aria-label": t("chat.copy"),
-							onClick: async () => {
-								const absolute = new URL(image.url, window.location.origin).toString();
-								try {
-									await navigator.clipboard.writeText(absolute);
-									onToast(t("chat.copy"));
-								} catch {
-									onToast(absolute);
-								}
-							}
+							type: "button", className: "vig-mini vig-shot-act",
+							title: t("asset.copyUrl"), "aria-label": t("asset.copyUrl"),
+							"data-shot-copy-url": "1",
+							onClick: () => onCopyUrl?.(image)
 						},
 						h(Icon, { name: "copy", size: 13 })
 					),
 					h(
 						"button",
 						{
-							className: "vig-mini vig-shot-act",
-							title: t("chat.saveTitle"),
-							"aria-label": t("chat.saveShort"),
-							onClick: () => onSave?.(image)
+							type: "button", className: "vig-mini vig-shot-act",
+							title: t("asset.saveAs"), "aria-label": t("asset.saveAs"),
+							"data-shot-save-as": "1",
+							onClick: () => onSaveAs?.(image)
 						},
 						h(Icon, { name: "download", size: 13 })
 					),
@@ -4030,15 +4028,14 @@ const PANEL_ID = "velapi-image-go";
 						h(Icon, { name: "user", size: 13 })
 					) : null,
 					h(
-						"a",
+						"button",
 						{
-							className: "vig-mini vig-shot-act",
-							href: image.url,
-							download: safeName,
-							title: t("chat.open"),
-							"aria-label": t("chat.openShort")
+							type: "button", className: "vig-mini vig-shot-act",
+							title: t("asset.copyPath"), "aria-label": t("asset.copyPath"),
+							"data-shot-copy-path": "1",
+							onClick: () => onCopyPath?.(image)
 						},
-						h(Icon, { name: "external", size: 13 })
+						h(Icon, { name: "link", size: 13 })
 					),
 						 onDelete ? h(
 							"button",
@@ -4303,7 +4300,7 @@ const PANEL_ID = "velapi-image-go";
 		const VIEWER_ZOOM_MIN = 0.2;
 		const VIEWER_ZOOM_MAX = 8;
 
-		function ImageViewer({ items, index = 0, onClose, onIndex, onToast, onUseReference, onEdit, onDelete, onSave, onCopy, onDownload, onQuadApply }) {
+		function ImageViewer({ items, index = 0, onClose, onIndex, onToast, onUseReference, onEdit, onDelete, onSave, onSaveAs, onCopyPath, onCopyUrl, onCopy, onDownload, onQuadApply }) {
 			const list = (Array.isArray(items) ? items : []).filter(Boolean);
 			const safeIndex = Math.min(Math.max(Number(index) || 0, 0), Math.max(0, list.length - 1));
 			const current = list[safeIndex] ?? null;
@@ -4597,28 +4594,9 @@ const PANEL_ID = "velapi-image-go";
 							: null,
 						quadMode ? null : onUseReference ? h("button", { className: "vig-btn is-ghost is-sm", onClick: () => onUseReference(current) }, h(Icon, { name: "image", size: 13 }), t("viewer.useRef")) : null,
 						onEdit ? h("button", { className: "vig-btn is-ghost is-sm", onClick: () => onEdit(current) }, h(Icon, { name: "crop", size: 13 }), t("viewer.edit")) : null,
-						h(
-							"button",
-							{
-								className: "vig-btn is-ghost is-sm",
-								onClick: async () => {
-									try {
-										await navigator.clipboard.writeText(absolute);
-										onToast?.(t("chat.copy"));
-									} catch {
-										onToast?.(absolute);
-									}
-								}
-							},
-							h(Icon, { name: "link", size: 13 }),
-							t("chat.copy")
-						),
-						h("a", { className: "vig-btn is-ghost is-sm", href: current.url, target: "_blank", rel: "noreferrer" }, h(Icon, { name: "external", size: 13 }), t("chat.open")),
-						onSave ? h("button", { className: "vig-btn is-ghost is-sm", title: t("chat.saveTitle"), onClick: () => onSave(current) }, h(Icon, { name: "download", size: 13 }), t("chat.save")) : null,
-						onCopy ? h("button", { className: "vig-btn is-ghost is-sm", title: t("chat.copyImageTitle"), onClick: () => onCopy(current) }, h(Icon, { name: "copy", size: 13 }), t("chat.copyImage")) : null,
-						onDownload
-							? h("button", { className: "vig-btn is-ghost is-sm", title: t("chat.downloading"), onClick: () => onDownload(current) }, h(Icon, { name: "download", size: 13 }), t("viewer.download"))
-							: h("a", { className: "vig-btn is-ghost is-sm", href: current.url, download: safeName }, h(Icon, { name: "download", size: 13 }), t("viewer.download")),
+						onSaveAs ? h("button", { className: "vig-btn is-ghost is-sm", "data-asset-save-as": "1", title: t("asset.saveAs"), onClick: () => onSaveAs(current) }, h(Icon, { name: "download", size: 13 }), t("asset.saveAs")) : null,
+						onCopyPath ? h("button", { className: "vig-btn is-ghost is-sm", "data-asset-copy-path": "1", title: t("asset.copyPath"), onClick: () => onCopyPath(current) }, h(Icon, { name: "link", size: 13 }), t("asset.copyPath")) : null,
+						onCopyUrl ? h("button", { className: "vig-btn is-ghost is-sm", "data-asset-copy-url": "1", title: t("asset.copyUrl"), onClick: () => onCopyUrl(current) }, h(Icon, { name: "copy", size: 13 }), t("asset.copyUrl")) : null,
 						onDelete ? h("button", { className: "vig-btn is-ghost is-sm is-danger", onClick: () => onDelete(current) }, h(Icon, { name: "trash", size: 13 }), t("viewer.delete")) : null
 					)
 				)
@@ -5237,6 +5215,9 @@ const PANEL_ID = "velapi-image-go";
 						onRefresh: actions.reload,
 						onPreview: actions.openViewer,
 						onSave: actions.exportAsset,
+						onSaveAs: actions.saveAssetAs,
+						onCopyPath: actions.copyAssetPath,
+						onCopyUrl: actions.copyResultUrl,
 						onDelete: actions.deleteJob,
 						onGrid: actions.openGrid,
 						onAddToModel: actions.openModelPicker,
@@ -14485,6 +14466,37 @@ h(
 					setDraft((value) => `${value}${value.length === 0 ? "" : "\n"}${parts}`.slice(0, 500));
 					setView("chat");
 				},
+				saveAssetAs: async (image) => {
+					const name = String(image?.url || "").split("?")[0].split("/").pop() || "";
+					if (!/^[A-Za-z0-9._-]+$/.test(name)) { toast(t("asset.noDialog"), "err"); return; }
+					try {
+						const payload = await call("/asset/save-as", { method: "POST", body: { file: name } });
+						if (payload?.canceled) toast(t("asset.saveCanceled"));
+						else toast(t("asset.saved", { path: payload?.path || "" }));
+					} catch (error) {
+						toast(isMissingRoute(error) ? t("common.restartNeed") : (String(error?.message || "").includes("对话框") ? t("asset.noDialog") : String(error?.message ?? error)), "err");
+					}
+				},
+				copyAssetPath: async (image) => {
+					const name = String(image?.url || "").split("?")[0].split("/").pop() || "";
+					try {
+						const payload = await call(`/asset/local?file=${encodeURIComponent(name)}`);
+						await navigator.clipboard.writeText(payload.path);
+						toast(t("asset.pathCopied"));
+					} catch (error) {
+						toast(String(error?.message ?? error), "err");
+					}
+				},
+				copyResultUrl: async (image) => {
+					const remote = String(image?.remoteUrl || "").trim();
+					const absolute = remote || new URL(image?.url || "", window.location.origin).toString();
+					try {
+						await navigator.clipboard.writeText(absolute);
+						toast(t("asset.urlCopied"));
+					} catch (error) {
+						toast(absolute, "err");
+					}
+				},
 				openFill: (modelId) => setFilling({ modelId, start: 0, trim: true, ids: [], busy: false }),
 				closeFill: () => setFilling(null),
 				toggleFill: (assetId) => setFilling((current) => {
@@ -15050,6 +15062,9 @@ h(
 							onCopy: actions.copyImage,
 							onDownload: actions.downloadAsset,
 							onQuadApply: actions.viewerQuadApply,
+							onSaveAs: actions.saveAssetAs,
+							onCopyPath: actions.copyAssetPath,
+							onCopyUrl: actions.copyResultUrl,
 							onDelete: viewer.source === "library" && libraryIdFor(viewer.items[viewer.index]) ? actions.viewerDelete : null
 						})
 					: null,

@@ -14519,9 +14519,10 @@ h(
 						return false;
 					}
 				},
-				setModelSlot: async ({ modelId, slot, assetId }) => {
+				setModelSlot: async ({ modelId, slot, assetId, url }) => {
 					try {
-						const payload = await call("/muses/slot", { method: "POST", body: { modelId, slot, assetId } });
+						// url 与 assetId 都要转发：单格选图和「选图填充」都是给 url，只发 assetId 会被宿主当成清空。
+						const payload = await call("/muses/slot", { method: "POST", body: { modelId, slot, ...(assetId ? { assetId } : {}), ...(url !== undefined ? { url } : {}) } });
 						setModels(payload.items || []);
 						return true;
 					} catch (error) {

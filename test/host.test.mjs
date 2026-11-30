@@ -1659,6 +1659,13 @@ await new Promise((resolve) => badKeyServer.close(resolve));
   const localUpload = await call(`/asset/local?file=${encodeURIComponent(String((await call("/upload", { method: "POST", body: { name: "path.png", data: `data:image/png;base64,${tinyPng}` } })).body?.item?.url || "").split("/").pop())}&kind=upload`);
   check("/asset/local?kind=upload 也能给出上传图的本地路径", localUpload.status === 200 && String(localUpload.body?.path || "").includes("uploads"), JSON.stringify(localUpload.body));
 
+  process.env.VIG_NO_SAVE_DIALOG = "1";
+  const noDialog = await call("/asset/save-as", { method: "POST", body: { file: fileName } });
+  check("POST /asset/save-as 无对话框且取消时静默返回 canceled", noDialog.status === 200 && noDialog.body?.canceled === true, JSON.stringify(noDialog.body));
+  const noDialogFallback = await call("/asset/save-as", { method: "POST", body: { file: fileName, fallback: true } });
+  check("POST /asset/save-as 要求兜底时回 501 no_dialog", noDialogFallback.status === 501 && noDialogFallback.body?.code === "no_dialog");
+  delete process.env.VIG_NO_SAVE_DIALOG;
+
   const savedAs = await call("/asset/save-as", { method: "POST", body: { file: fileName, name: "另存的名字.png" } });
   check("POST /asset/save-as 按给定名字存到保存目录", savedAs.status === 200 && String(savedAs.body?.path || "").endsWith("另存的名字.png") && fs.existsSync(savedAs.body.path));
   const savedNoName = await call("/asset/save-as", { method: "POST", body: { file: "..\\config.json" } });

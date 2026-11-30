@@ -14470,13 +14470,26 @@ h(
 				saveAssetAs: async (image) => {
 					const name = String(image?.url || "").split("?")[0].split("/").pop() || "";
 					if (!/^[A-Za-z0-9._-]+$/.test(name)) { toast(t("asset.badFile"), "err"); return; }
+					// 1) 先让宿主弹系统「另存为」（资源管理器那种）；取消就什么都不做。
+					try {
+						const picked = await call("/asset/save-as", { method: "POST", body: { file: name } });
+						if (picked?.canceled) return;
+						toast(t("asset.saved", { path: picked?.path || "" }));
+						return;
+					} catch (error) {
+						if (!isMissingRoute(error) && !String(error?.message || "").includes("对话框")) {
+							toast(String(error?.message ?? error), "err");
+							return;
+						}
+					}
+					// 2) 宿主弹不出对话框：退回「问名字存到保存目录」。
 					const wanted = await actions.askName(t("asset.nameAsk"), image?.name || name);
 					if (!wanted) return;
 					try {
 						const payload = await call("/asset/save-as", { method: "POST", body: { file: name, name: wanted } });
 						toast(t("asset.saved", { path: payload?.path || "" }));
-					} catch (error) {
-						toast(isMissingRoute(error) ? t("common.restartNeed") : String(error?.message ?? error), "err");
+					} catch (cbError) {
+						toast(isMissingRoute(cbError) ? t("common.restartNeed") : String(cbError?.message ?? cbError), "err");
 					}
 				},
 				copyAssetPath: async (image) => {

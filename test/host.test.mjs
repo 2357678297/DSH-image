@@ -1651,6 +1651,11 @@ await new Promise((resolve) => badKeyServer.close(resolve));
     local.body?.ok === true && fs.existsSync(local.body.path) && String(local.body.fileUrl || "").startsWith("file:///"),
     JSON.stringify({ lib0: lib[0]?.url ?? null, fileName, diskFiles, local: local.body })
   );
+  const savedAs = await call("/asset/save-as", { method: "POST", body: { file: fileName, name: "另存的名字.png" } });
+  check("POST /asset/save-as 按给定名字存到保存目录", savedAs.status === 200 && String(savedAs.body?.path || "").endsWith("另存的名字.png") && fs.existsSync(savedAs.body.path));
+  const savedNoName = await call("/asset/save-as", { method: "POST", body: { file: "..\\config.json" } });
+  check("POST /asset/save-as 拒收越界文件名", savedNoName.status === 404);
+
   const exported = await call("/asset/export", { method: "POST", body: { files: [fileName] } });
   const savedPath = exported.body?.items?.[0]?.path ?? "";
   check(

@@ -850,7 +850,7 @@ function writeConvSetting(id, settings) {
 			"viewer.hint": "滚轮缩放 · 拖动平移 · ←/→ 切换 · Esc 关闭",
 			"asset.saveAs": "另存为", "asset.copyPath": "复制路径", "asset.copyUrl": "复制结果URL",
 			"asset.saved": "已另存到 {path}", "asset.pathCopied": "路径已复制", "asset.urlCopied": "结果 URL 已复制",
-			"asset.noDialog": "当前宿主没有系统保存对话框：用「保存到本地」存到保存目录", "asset.saveCanceled": "已取消",
+			"asset.nameAsk": "另存为（存到保存目录）", "asset.badFile": "这张图不在图库里，无法另存",
 			"viewer.useRef": "用作参考图",
 			"viewer.quad": "四点变形（角点可拖出图外）",
 			"viewer.quadTip": "拖四个角，可以拖出图外；凹四边形解不出透视，Esc 退出",
@@ -1441,7 +1441,7 @@ function writeConvSetting(id, settings) {
 			"viewer.hint": "Wheel to zoom · drag to pan · ←/→ to switch · Esc to close",
 			"asset.saveAs": "Save as", "asset.copyPath": "Copy path", "asset.copyUrl": "Copy result URL",
 			"asset.saved": "Saved to {path}", "asset.pathCopied": "Path copied", "asset.urlCopied": "Result URL copied",
-			"asset.noDialog": "This host has no system save dialog — use Save to folder instead", "asset.saveCanceled": "Canceled",
+			"asset.nameAsk": "Save as (to the save folder)", "asset.badFile": "Not a library file — cannot save as",
 			"viewer.useRef": "Use as reference",
 			"viewer.quad": "Four-point warp (handles can leave the image)",
 			"viewer.quadTip": "Drag the 4 corners — they may go outside the image; Esc to exit",
@@ -2977,7 +2977,8 @@ body[data-ds-dark-theme] .vig-bottom-jump{background:rgba(26,26,28,.94);border-c
 .vig-viewer.vig-dialog-frame{container:vig-viewer / inline-size}
 .vig-viewer.vig-dialog-frame .vig-viewer-body{max-height:100%;min-width:0}
 .vig-viewer-body .vig-viewer-stage{min-height:0}
-.vig-viewer-body .vig-viewer-foot{max-height:32%;overflow:auto}
+.vig-viewer-body .vig-viewer-foot{max-height:32%;overflow:auto;flex-wrap:wrap;gap:6px}
+.vig-viewer-foot .vig-btn{white-space:nowrap;flex:none}
 @container vig-viewer (max-width:600px){.vig-viewer-head{flex-wrap:wrap;gap:4px}.vig-viewer-title{max-width:100%}.vig-viewer-head .vig-spacer{flex-basis:100%;height:0}}
 .vig-dialog-frame .vig-toasts{position:absolute;top:6px;max-width:calc(100% - 12px);pointer-events:none}
 .vig-dialog-frame[data-anchored]{top:max(0px,anchor(top));left:max(0px,anchor(left));right:max(0px,anchor(right));bottom:max(0px,anchor(bottom));width:auto;height:auto;align-self:stretch;justify-self:stretch}
@@ -14468,13 +14469,14 @@ h(
 				},
 				saveAssetAs: async (image) => {
 					const name = String(image?.url || "").split("?")[0].split("/").pop() || "";
-					if (!/^[A-Za-z0-9._-]+$/.test(name)) { toast(t("asset.noDialog"), "err"); return; }
+					if (!/^[A-Za-z0-9._-]+$/.test(name)) { toast(t("asset.badFile"), "err"); return; }
+					const wanted = await actions.askName(t("asset.nameAsk"), image?.name || name);
+					if (!wanted) return;
 					try {
-						const payload = await call("/asset/save-as", { method: "POST", body: { file: name } });
-						if (payload?.canceled) toast(t("asset.saveCanceled"));
-						else toast(t("asset.saved", { path: payload?.path || "" }));
+						const payload = await call("/asset/save-as", { method: "POST", body: { file: name, name: wanted } });
+						toast(t("asset.saved", { path: payload?.path || "" }));
 					} catch (error) {
-						toast(isMissingRoute(error) ? t("common.restartNeed") : (String(error?.message || "").includes("对话框") ? t("asset.noDialog") : String(error?.message ?? error)), "err");
+						toast(isMissingRoute(error) ? t("common.restartNeed") : String(error?.message ?? error), "err");
 					}
 				},
 				copyAssetPath: async (image) => {

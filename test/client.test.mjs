@@ -2989,7 +2989,8 @@ check(
         /saveAssetAs: async \(image\) => \{/.test(SOURCE) &&
         /copyAssetPath: async \(image\) => \{/.test(SOURCE) &&
         /copyResultUrl: async \(image\) => \{/.test(SOURCE) &&
-        /call\("\/asset\/save-as", \{ method: "POST", body: \{ file: name \} \}\)/.test(SOURCE) &&
+        /call\("\/asset\/save-as", \{ method: "POST", body: \{ file: name, name: wanted \} \}\)/.test(SOURCE) &&
+        /askName\(t\("asset\.nameAsk"\), image\?\.name \|\| name\)/.test(SOURCE) &&
         /onClick: \(\) => void actions\.exportAsset\(asset\)/.test(SOURCE)
     );
   }

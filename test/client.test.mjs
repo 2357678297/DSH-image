@@ -3483,7 +3483,8 @@ check(
     "对话输入下面不再有报错 UI（报错只在气泡里）",
     (() => {
       const row = chatView.slice(chatView.indexOf('class="vig-tools"'));
-      const tools = row.slice(0, row.indexOf("vig-count"));
+      const tools = row.slice(0, row.indexOf("vig-send"));
+      // 协议选择已挪到外层行（不再收在展开器里），报错 UI 仍然只在气泡里
       return !tools.includes("vig-fail") && !tools.includes("看原始报错") && tools.includes("vig-endpoint");
     })(),
     `${chatView.length} bytes`

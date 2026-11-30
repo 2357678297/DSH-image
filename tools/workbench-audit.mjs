@@ -71,7 +71,7 @@ export async function auditWorkbench({ host, check, wait, flushSync, posts }) {
     check('窄栏大图工具和输入控件均在主区内',all('.vig-stage-bar button,.vig-mask-pill button,.vig-mask-input').every(el=>bound(el,q('.vig-main'))));
   });
   await run('检查器与选图',async()=>{
-    await nav('对话生图');click(q('.vig-side-head button'));click(q('[data-tools-toggle]'));click(q('.vig-tools-pop [title="从图库选择"]'));await wait(100);
+    await nav('对话生图');click(q('.vig-side-head button'));click(q('.vig-composer [title="从图库选择"]'));await wait(100);
     check('收起检查器，输入区仍能独立打开图库选择器',!!q('.vig-modal .vig-tile'));
     if(q('.vig-modal .vig-tile')){click(q('.vig-modal .vig-tile'));await wait(160);check('选图后只附加一张参考图且保持检查器收起',!!q('.vig-side.is-collapsed')&&all('.vig-composer .vig-ref').length===1);}
     close();click(q('.vig-side-open'));

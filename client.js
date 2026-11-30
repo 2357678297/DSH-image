@@ -5704,7 +5704,22 @@ const PANEL_ID = "velapi-image-go";
 							drop: "up",
 							title: isVideoEndpoint ? t("chat.videoSize") : t("chat.model")
 						}),
-							h(
+							h("span", { className: "vig-count" }, overLimit ? t("chat.over") : t("chat.counter", { n: draft.length })),
+						),
+						// 展开器：点开一块悬浮面板（上传 / 图库 / 信息卡 / 张数 / 协议 / 字数），不是把按钮塞回行里
+						h(
+							"button",
+							{
+								className: `vig-tool${toolsOpen ? " is-on" : ""}`,
+								title: toolsOpen ? t("chat.collapseTools") : t("chat.expandTools"),
+								"aria-label": toolsOpen ? t("chat.collapseTools") : t("chat.expandTools"),
+								"aria-expanded": toolsOpen ? "true" : "false",
+								"data-tools-toggle": "1",
+								onClick: () => setToolsOpen((value) => !value)
+							},
+							h(Icon, { name: toolsOpen ? "chevronDown" : "chevron", size: 14 })
+						),
+						h(
 							"button",
 							{ className: "vig-tool", title: t("panel.upload"), onClick: actions.pickFile },
 							h(Icon, { name: "plus" })
@@ -5820,21 +5835,6 @@ const PANEL_ID = "velapi-image-go";
 							generationProtocols(state.protocols).map((option) =>
 								h("option", { key: option.id, value: option.id, disabled:option.disabled, title: option.disabled ? t("chat.geminiReload") : option.label }, protocolShortLabel(option.id) + (option.disabled ? ` · ${t("common.restartNeed")}` : ""))
 							)
-						),
-						h("span", { className: "vig-count" }, overLimit ? t("chat.over") : t("chat.counter", { n: draft.length })),
-						),
-						// 展开器：点开一块悬浮面板（上传 / 图库 / 信息卡 / 张数 / 协议 / 字数），不是把按钮塞回行里
-						h(
-							"button",
-							{
-								className: `vig-tool${toolsOpen ? " is-on" : ""}`,
-								title: toolsOpen ? t("chat.collapseTools") : t("chat.expandTools"),
-								"aria-label": toolsOpen ? t("chat.collapseTools") : t("chat.expandTools"),
-								"aria-expanded": toolsOpen ? "true" : "false",
-								"data-tools-toggle": "1",
-								onClick: () => setToolsOpen((value) => !value)
-							},
-							h(Icon, { name: toolsOpen ? "chevronDown" : "chevron", size: 14 })
 						),
 						// JSON 请求体：查看 / 编辑这次发送给宿主的 /generate body
 						h(

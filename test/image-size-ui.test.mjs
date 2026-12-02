@@ -132,6 +132,8 @@ export async function auditImageSizeUI({host,check,wait,waitFor,flushSync,posts}
     check('手动选「视频生成」后协议保持视频，不被自动纠正弹回',
       endpoint()?.value==='videos_generations' && videoPosts.some(p=>p.body?.defaultEndpoint==='videos_generations'),
       JSON.stringify({value:endpoint()?.value,posts:videoPosts.map(p=>p.body)}));
+    set(endpoint(),'videos_generations');await wait(200);
+    check('视频协议下「思考辅助」按钮仍在（不再被隐藏）',!!host.querySelector('[data-image-thinking]'));
     await chooseModel('gpt-image-2.5-c');await until(()=>endpoint()?.value==='images_generations','恢复图片协议');
 
     check('全流程只使用假宿主配置/生成，未走聊天或真实宿主写入',!posts.some(p=>p.path.startsWith('/chat/')||p.path==='/conversations/delete'||p.path==='/conversations/rename'));

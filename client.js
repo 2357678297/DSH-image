@@ -5583,7 +5583,7 @@ const PANEL_ID = "velapi-image-go";
 							)
 						: null,
 					unavailable ? h("div", {className:"vig-muted", role:"status", "data-gemini-unavailable":"1"}, t("chat.geminiReload")) : null,
-					!(state.thinkingRequestVideo ?? isVideoEndpoint) && state.thinkingEnabled ? h("div", { className: "vig-think-note", role: "status", "data-thinking-note": "1" },
+					state.thinkingEnabled ? h("div", { className: "vig-think-note", role: "status", "data-thinking-note": "1" },
 						state.thinkingAvailable ? t("chat.thinkingReady", { provider: state.thinkingProviderName, model: state.thinkingModel }) : t(state.imageThinking ? "chat.thinkingUnavailable" : "chat.thinkingReload"),
 						state.imageThinking && !state.thinkingAvailable ? h("button", { type: "button", className: "vig-btn is-ghost is-sm", onClick: () => actions.setView("providers") }, t("chat.thinkingConfigure")) : null
 					) : null,
@@ -5855,7 +5855,7 @@ const PANEL_ID = "velapi-image-go";
 							},
 							h(Icon, { name: "note", size: 14 })
 						),
-						!(state.thinkingRequestVideo ?? isVideoEndpoint) ? h("button", {
+						h("button", {
 							type: "button", className: `vig-tool vig-think${state.thinkingEnabled ? " is-on" : ""}`, "data-image-thinking": "1",
 							"aria-pressed": Boolean(state.thinkingEnabled), "aria-label": t("chat.thinkingToggle"),
 							title: state.thinkingAvailable ? `${t("chat.thinkingHelp")} · ${state.thinkingProviderName} · ${state.thinkingModel}` : state.imageThinking ? t("chat.thinkingUnavailable") : t("chat.thinkingReload"),
@@ -5864,7 +5864,7 @@ const PANEL_ID = "velapi-image-go";
 								else if (state.imageThinking) actions.setView("providers");
 								else actions.toast(t("chat.thinkingReload"), "err");
 							}
-						}, t("chat.thinkingToggle")) : null,
+						}, t("chat.thinkingToggle")),
 						h(
 							"button",
 							{

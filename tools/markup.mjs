@@ -260,7 +260,7 @@ export const videoJob = {
   count: 1,
   createdAt: new Date(now - 2e5).toISOString(),
   finishedAt: new Date(now - 1.6e5).toISOString(),
-  endpoint: "/videos/generations",
+  endpoint: "/video/generations",
   images: [],
   error: "",
   video: {

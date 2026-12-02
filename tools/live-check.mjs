@@ -81,7 +81,7 @@ if (!graphFrame) {
       ["/client-report", "自检回执上报"],
       ['const PROTOCOL_IDS = [', "端点协议表（界面那份，和宿主同一套 id）"],
       ['"images_edits"', "图片编辑协议 POST /v1/images/edits"],
-      ['"videos_generations"', "视频生成协议 POST /v1/videos/generations"],
+      ['"videos_generations"', "视频生成协议 POST /v1/video/generations"],
       ['vig-sel vig-endpoint', "协议选择在输入框那一行"],
       ["defaultEndpoint", "协议跟着每次生成走（写进 config）"],
       ["...previous, ...patch", "保存配置乐观更新（宿主吞字段也不冲掉选择）"],

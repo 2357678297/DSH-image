@@ -887,7 +887,7 @@ function writeConvSetting(id, settings) {
 			"prov.endpointRerank": "Jina Rerank（/v1/rerank）",
 			"prov.endpointImages": "图片生成（/v1/images/generations）",
 			"prov.endpointEdits": "图片编辑（/v1/images/edits）",
-			"prov.endpointVideos": "视频生成（/v1/videos/generations）",
+			"prov.endpointVideos": "视频生成（/v1/video/generations）",
 			"prov.endpointEmbeddings": "向量（/v1/embeddings）",
 			/* 输入框那一行只放得下短名：下拉里显示短名，title 上挂全名与路由 */
 			"prov.shortAuto": "自动检测",
@@ -1484,7 +1484,7 @@ function writeConvSetting(id, settings) {
 			"prov.endpointRerank": "Jina Rerank (/v1/rerank)",
 			"prov.endpointImages": "Image generation (/v1/images/generations)",
 			"prov.endpointEdits": "Image edits (/v1/images/edits)",
-			"prov.endpointVideos": "Video generation (/v1/videos/generations)",
+			"prov.endpointVideos": "Video generation (/v1/video/generations)",
 			"prov.endpointEmbeddings": "Embeddings (/v1/embeddings)",
 			"prov.shortAuto": "Auto",
 			"prov.shortOpenai": "OpenAI chat",

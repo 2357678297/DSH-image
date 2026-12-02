@@ -256,7 +256,7 @@ window.fetch = async (url, init) => {
 				{ id: "auto", label: "自动检测（默认）", route: "", kind: "auto" },
 				{ id: "images_generations", label: "图片生成（/v1/images/generations）", route: "/images/generations", kind: "image" },
 				{ id: "images_edits", label: "图片编辑（/v1/images/edits）", route: "/images/edits", kind: "image" },
-				{ id: "videos_generations", label: "视频生成（/v1/videos/generations）", route: "/videos/generations", kind: "video" }
+				{ id: "videos_generations", label: "视频生成（/v1/video/generations）", route: "/video/generations", kind: "video" }
 			],
 			...(thinkingFixture && modernThinking ? {imageThinking:true,imageThinkingCrossProvider:true} : {}),
 			chatModels: [{ id: "mock-chat", providerId: "pv_gpt", providerName: "GPT", label: "mock-chat" }]

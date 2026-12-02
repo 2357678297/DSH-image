@@ -89,13 +89,23 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const API = `${origin}/api/velapi-image-go`;
 
+/** 本机假服务的 keep-alive 偶尔被重置：读静态资源时重试一次，别把整轮测试打断。 */
+async function getWithRetry(url, options) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try { return await fetch(url, options); }
+    catch (error) { lastError = error; await new Promise((resolve) => setTimeout(resolve, 60)); }
+  }
+  throw lastError;
+}
+
 async function call(pathname, init) {
   const options = { ...(init ?? {}) };
   if (options.body !== undefined && typeof options.body !== "string") {
     options.headers = { "content-type": "application/json", ...(options.headers ?? {}) };
     options.body = JSON.stringify(options.body);
   }
-  const response = await fetch(`${API}${pathname}`, options);
+  const response = await getWithRetry(`${API}${pathname}`, options);
   const text = await response.text();
   let body = null;
   try {
@@ -207,11 +217,11 @@ const gifFixtureBase64 = "R0lGODlhAgABAIAAAP8AAAAA/yH5BAQKAAAALAAAAAACAAEAAAICBA
 const gifFixtureBytes = Buffer.from(gifFixtureBase64, "base64");
 const upload = await call("/upload", { method: "POST", body: { name: "ref.png", data: `data:image/png;base64,${tinyPng}` } });
 check("POST /upload 收参考图", upload.status === 200 && upload.body?.item?.format === "png", upload.body?.item?.url);
-const fetched = await fetch(`${origin}${upload.body?.item?.url}`);
+const fetched = await getWithRetry(`${origin}${upload.body?.item?.url}`);
 check("GET /upload/<file> 回图字节", fetched.status === 200 && fetched.headers.get("content-type") === "image/png");
 check("静态原图嗅探后仍从零偏移流出，长度和每个字节均不变", Number(fetched.headers.get("content-length")) === Buffer.from(tinyPng, "base64").length && Buffer.from(await fetched.arrayBuffer()).equals(Buffer.from(tinyPng, "base64")));
 
-const escape = await fetch(`${origin}/api/velapi-image-go/asset/..%2f..%2fconfig.json`);
+const escape = await getWithRetry(`${origin}/api/velapi-image-go/asset/..%2f..%2fconfig.json`);
 check("静态端点挡住路径穿越", escape.status === 404);
 
 const providers = await call("/providers");
@@ -353,7 +363,7 @@ await new Promise((resolve) => catalogServer.close(resolve));
   const videoUpload = await call("/upload", { method: "POST", body: { name: "ref.mp4", data: `data:video/mp4;base64,${fakeMp4.toString("base64")}` } });
   const videoUrl = videoUpload.body?.item?.url;
   check("上传视频参考：识别 mp4 容器并存到 uploads", videoUpload.status === 200 && videoUpload.body?.item?.kind === "video" && String(videoUrl||"").includes("/upload/") && String(videoUrl).endsWith(".mp4"), JSON.stringify(videoUpload.body?.item));
-  const served = await fetch(origin + videoUrl);
+  const served = await getWithRetry(origin + videoUrl);
   check("视频地址按 video/mp4 返回（浏览器能直接播）", served.status === 200 && String(served.headers.get("content-type") || "").includes("video/mp4"));
   const wrongProtocol = await call("/generate", { method: "POST", body: { providerId: (await call("/providers")).body?.items?.[0]?.id || "", model: "mock-image", endpoint: "images_generations", prompt: "x", videos: [videoUrl] } });
   check("视频参考配图片协议被拒（video_needs_video_protocol）", wrongProtocol.status === 400 && wrongProtocol.body?.code === "video_needs_video_protocol");
@@ -374,7 +384,7 @@ check("预设卡出现在 /status 首屏", Array.isArray(status.body?.presets) &
 
 const seeded = presets.body.items.find((item) => item.image.includes("/preset/"));
 const coverName = seeded.image.split("/").pop();
-const cover = await fetch(`${origin}/api/velapi-image-go/preset/${coverName}`);
+const cover = await getWithRetry(`${origin}/api/velapi-image-go/preset/${coverName}`);
 const coverBytes = Buffer.from(await cover.arrayBuffer());
 check("随包参考图能取回且是 PNG", cover.status === 200 && coverBytes[0] === 0x89 && coverBytes.toString("latin1", 1, 4) === "PNG", `${coverBytes.length} bytes`);
 
@@ -402,7 +412,7 @@ check("POST /presets/reset 找回内置卡", (presetReset.body?.items?.length ??
 const presetAgain = await call("/presets");
 check("预设卡落盘可读回", presetAgain.body?.items?.length === presetReset.body.items.length);
 
-const presetEscape = await fetch(`${origin}/api/velapi-image-go/preset/..%2f..%2fconfig.json`);
+const presetEscape = await getWithRetry(`${origin}/api/velapi-image-go/preset/..%2f..%2fconfig.json`);
 check("预设静态端点挡住路径穿越", presetEscape.status === 404);
 
 /* ---- 2d. 上游报错留原始证据 + 端点协议决定路由 -------------------- */
@@ -476,7 +486,7 @@ const mockServer = http.createServer((request, response) => {
         }
       ]
     };
-    const video = path.includes("/videos/generations") || path.includes("/contents/generations/tasks");
+    const video = path.includes("/video/generations") || path.includes("/contents/generations/tasks");
     if (path.includes("/contents/generations/tasks")) {
       const isPoll = path.split("/contents/generations/tasks").pop().replace(/\?.*$/, "").length > 0;
       const payloadOut = isPoll
@@ -819,14 +829,22 @@ check(
         const body = hit?.body;
         check(`普通生成 ${size}：JSON 原值尺寸/模型/文本/张数，不附固定 aspect_ratio`, /^application\/json/i.test(hit?.contentType || '') && hit.bytes.equals(Buffer.from(JSON.stringify(body))) && body?.size===size && body.model==='mock-image' && body.prompt===prompt && body.n===2 && body.response_format==='url' && !['aspect_ratio','aspectRatio','image','images','mask'].some(key=>Object.hasOwn(body || {}, key)), `size=${body?.size}, n=${body?.n}, bytes=${hit?.bytes?.length}`);
       }
-      const persisted = JSON.parse(fs.readFileSync(path.join(stateDir, 'jobs.json'), 'utf8')).find(item=>item.id===job?.id);
+      // 落盘是异步的：等这条任务出现在 jobs.json 再断言，否则偶发读到上一版快照（曾误报 flaky）
+      let persisted = null;
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        try {
+          persisted = JSON.parse(fs.readFileSync(path.join(stateDir, 'jobs.json'), 'utf8')).find(item=>item.id===job?.id) ?? null;
+        } catch { persisted = null; }
+        if (persisted && persisted.status === "succeeded") break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
       const listed = (await call('/jobs?limit=200')).body?.items?.find(item=>item.id===job?.id);
       const expectedRefs = editing ? [referenceUrl] : [];
       check(`普通 ${endpoint} ${size}：任务详情/列表/jobs.json 保留尺寸、供应商、参考与会话`, [job,listed,persisted].every(item=>item?.status==='succeeded' && item.size===size && item.providerId===mockProvider.id && item.protocol===endpoint && item.mode===(editing?'edit':'generate') && item.source==='ui' && item.sessionId==='size-menu-fixture' && item.prompt===prompt && item.count===2 && item.aspectRatio==='' && item.referenceUrl===(expectedRefs[0] || '') && JSON.stringify(item.referenceUrls)===JSON.stringify(expectedRefs)), `storedSize=${persisted?.size}, refs=${persisted?.referenceUrls?.length}`);
       check(`普通 ${endpoint} ${size}：终态不留参考图或蒙版 base64、凭据及临时请求字段`, [job,listed,persisted].every(item=>item && ![PNG_FOR_EDIT,tinyPng,alternatePng,'sk-mock'].some(secret=>JSON.stringify(item).includes(secret)) && !['requestImage','requestImages','requestMask'].some(key=>Object.hasOwn(item,key))));
       const out = job?.images?.[0], asset = (await call('/library?limit=200')).body?.items?.find(item=>item.id===out?.assetId);
       const indexed = JSON.parse(fs.readFileSync(path.join(stateDir, 'library', 'index.json'), 'utf8')).find(item=>item.id===out?.assetId);
-      const download = asset?.url ? await fetch(origin + asset.url) : null;
+      const download = asset?.url ? await getWithRetry(origin + asset.url) : null;
       check(`普通 ${endpoint} ${size}：图库关联任务及请求尺寸，输出图片逐字节一致`, job?.images?.length===1 && asset?.jobId===job.id && indexed?.providerId===mockProvider.id && asset.model==='mock-image' && asset.prompt===prompt && asset.size===size && asset.source==='ui' && asset.sessionId==='size-menu-fixture' && asset.width===1 && asset.height===1 && download?.status===200 && Buffer.from(await download.arrayBuffer()).equals(inline));
     }
   }
@@ -835,7 +853,7 @@ check(
 mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_generations" });
 mockHits.length = 0;
 const videoJob = await runMockJob("视频协议");
-check("协议=视频生成 → 打到 /v1/videos/generations", hitPaths().includes("/v1/videos/generations"), hitPaths().join(","));
+check("协议=视频生成 → 打到 /v1/video/generations", hitPaths().includes("/v1/video/generations"), hitPaths().join(","));
 
 /* 火山协议（Seedance）：content 数组 + 任务轮询拿 video_url */
 mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "volc_seedance" });
@@ -913,7 +931,7 @@ function withVideoOk(job, sent, polls) {
   const refVideoUrl = upVideo.body?.item?.url;
   mockHits.length = 0;
   const withVideo = await runMockJob("视频参考附件", { videos: [refVideoUrl] });
-  const videoHit = mockHits.find((hit) => String(hit.path || hit.url || "").includes("/videos/generations")) || null;
+  const videoHit = mockHits.find((hit) => String(hit.path || hit.url || "").includes("/video/generations")) || null;
   const sent = videoHit?.body ?? videoHit?.payload ?? null;
   check(
     "视频参考随视频请求发给上游（video + videos）+ 任务里留痕",
@@ -936,22 +954,22 @@ check(
 /* 时长改成 4–30 秒区间：任意整数都要收，超界夹回来 */
 mockHits.length = 0;
 await runMockJob("视频时长滑轨 17 秒", { seconds: "17" });
-check("时长 17 秒原样落到上游", (mockHits.find((hit) => String(hit.url||hit.path||"").includes("/videos/generations"))?.body?.seconds) === "17", JSON.stringify(mockHits.map(h => h.body?.seconds)));
+check("时长 17 秒原样落到上游", (mockHits.find((hit) => String(hit.url||hit.path||"").includes("/video/generations"))?.body?.seconds) === "17", JSON.stringify(mockHits.map(h => h.body?.seconds)));
 mockHits.length = 0;
 await runMockJob("视频时长越界", { seconds: "99" });
-check("时长超出 30 秒被夹到 30", (mockHits.find((hit) => String(hit.url||hit.path||"").includes("/videos/generations"))?.body?.seconds) === "30", JSON.stringify(mockHits.map(h => h.body?.seconds)));
+check("时长超出 30 秒被夹到 30", (mockHits.find((hit) => String(hit.url||hit.path||"").includes("/video/generations"))?.body?.seconds) === "30", JSON.stringify(mockHits.map(h => h.body?.seconds)));
 
 /* 视频时长：秒数落到上游 body（OpenAI 视频接口的 seconds），缺省回落 4 */
 mockHits.length = 0;
 await runMockJob("视频带时长", { seconds: "8" });
 {
-  const hit = mockHits.find((item) => item.url.includes("/videos/generations"));
+  const hit = mockHits.find((item) => item.url.includes("/video/generations"));
   check("视频时长：请求里的 seconds 落到上游 body（8 秒）", hit?.body?.seconds === "8", JSON.stringify({ seconds: hit?.body?.seconds ?? null }));
 }
 mockHits.length = 0;
 await runMockJob("视频默认时长");
 {
-  const hit = mockHits.find((item) => item.url.includes("/videos/generations"));
+  const hit = mockHits.find((item) => item.url.includes("/video/generations"));
   check("视频时长缺省回落 4 秒（不传也不会漏字段）", hit?.body?.seconds === "4", JSON.stringify({ seconds: hit?.body?.seconds ?? null }));
 }
 /* 视频比例 / 分辨率：原生字段（aspect_ratio + resolution）跟 size 像素一起带（Kling/Seedance/Veo 系认原生字段） */
@@ -959,7 +977,7 @@ await runMockJob("视频默认时长");
   await call("/config", { method: "POST", body: { videoRatio: "9:16", videoResolution: "1080p" } });
   mockHits.length = 0;
   await runMockJob("视频原生字段");
-  const hit = mockHits.find((item) => item.url.includes("/videos/generations"));
+  const hit = mockHits.find((item) => item.url.includes("/video/generations"));
   check(
     "视频请求同时带原生字段（aspect_ratio=9:16 / resolution=1080p）与像素 size",
     hit?.body?.aspect_ratio === "9:16" && hit?.body?.resolution === "1080p" && typeof hit?.body?.size === "string",
@@ -1500,7 +1518,7 @@ await call("/config", { method: "POST", body: { defaultEndpoint: "auto" } });
 
   // 有 Electron 或 System.Drawing 就给小图；都没有才退回原图（302）。两种都不能是 404。
   const thumbName = withThumb ? withThumb.url.split("/").pop() : "nope.png";
-  const raw = await fetch(`${API}/thumb/${thumbName}?w=256`, { redirect: "manual" });
+  const raw = await getWithRetry(`${API}/thumb/${thumbName}?w=256`, { redirect: "manual" });
   const viaRedirect = raw.status === 302 && String(raw.headers.get("location") || "").includes("/asset/");
   let smallEnough = false, thumbBytes = 0;
   if (raw.status === 200) {
@@ -1512,7 +1530,7 @@ await call("/config", { method: "POST", body: { defaultEndpoint: "auto" } });
   }
   check("/thumb 给出小图或退回原图（大图缩略后体积至少降到 1/4 以下）", (smallEnough) || viaRedirect, `${raw.status} thumb=${thumbBytes} src=${withThumb?.bytes}`);
 
-  const bad = await fetch(`${API}/thumb/..%2fconfig.json?w=256`, { redirect: "manual" });
+  const bad = await getWithRetry(`${API}/thumb/..%2fconfig.json?w=256`, { redirect: "manual" });
   check("/thumb 不接受越界文件名", bad.status === 404);
 }
 
@@ -1735,7 +1753,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
     const base=`http://127.0.0.1:${server.address().port}/api/velapi-image-go`;
     const localCall=async (pathname,init={})=>{
       const options={...init};if(options.body!==undefined&&typeof options.body!=="string"){options.headers={"content-type":"application/json",...(options.headers??{})};options.body=JSON.stringify(options.body);}
-      const response=await fetch(base+pathname,options),text=await response.text();let body;try{body=text?JSON.parse(text):null;}catch{body=text;}return{status:response.status,body};
+      const response=await getWithRetry(base+pathname,options),text=await response.text();let body;try{body=text?JSON.parse(text):null;}catch{body=text;}return{status:response.status,body};
     };
     return {home,source,target,defaultRoot,ownedBytes,targetConflict,conversations,index,instance,server,call:localCall};
   };
@@ -1931,7 +1949,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
       if (opts.mode==='edit') check('Gemini 多参考：上传字节和本地 referenceUrl 一并写入两个 inlineData',JSON.stringify(inputs)===JSON.stringify([['image/png',PNG_FOR_EDIT],['image/png',tinyPng]]));
       else check(`${prompt}：文生图不附参考图字节`,inputs.length===0);
       const out = job?.images?.[0], asset = (await call('/library?limit=200')).body.items.find(a=>a.id===out?.assetId && a.jobId===job?.id);
-      const download = asset?.url?.startsWith('/api/velapi-image-go/asset/') ? await fetch(origin+asset.url) : null;
+      const download = asset?.url?.startsWith('/api/velapi-image-go/asset/') ? await getWithRetry(origin+asset.url) : null;
       const expected = Buffer.from(expectedData, 'base64');
       const expectedFormat = {
         png:{mime:'image/png',width:1,height:1}, jpg:{mime:'image/jpeg',width:2,height:1},
@@ -2289,7 +2307,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
         const svg = images.find(image => image.format === "svg");
         const assets = (await call("/library?limit=200")).body?.items ?? [];
         const asset = assets.find(item => item.id === svg?.assetId && item.jobId === job?.id);
-        const staticResponse = asset?.url?.startsWith("/api/velapi-image-go/asset/") ? await fetch(origin + asset.url) : null;
+        const staticResponse = asset?.url?.startsWith("/api/velapi-image-go/asset/") ? await getWithRetry(origin + asset.url) : null;
         const bytes = staticResponse ? Buffer.from(await staticResponse.arrayBuffer()) : null;
         const mime = staticResponse?.headers.get("content-type")?.split(";", 1)[0].trim();
         check(`${prompt}：SVG 原字节、格式、文件名与 viewBox 尺寸`, images.length === (testCase.mixed ? 2 : 1) &&
@@ -2305,7 +2323,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
         }
         if (testCase.mixed) {
           const png = images.find(image => image.format === "png");
-          const pngResponse = png?.url?.startsWith("/api/velapi-image-go/asset/") ? await fetch(origin + png.url) : null;
+          const pngResponse = png?.url?.startsWith("/api/velapi-image-go/asset/") ? await getWithRetry(origin + png.url) : null;
           const pngBytes = pngResponse ? Buffer.from(await pngResponse.arrayBuffer()) : null;
           check(`${prompt}：位图也保存为 PNG 原字节`, png?.url?.endsWith(".png") && pngResponse?.status === 200 &&
             pngResponse.headers.get("content-type") === "image/png" && pngBytes?.equals(Buffer.from(tinyPng, "base64")));
@@ -2333,7 +2351,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
       });
       const hits = requests.slice(since);
       const gif = job?.images?.[0];
-      const download = gif?.url?.startsWith("/api/velapi-image-go/asset/") ? await fetch(origin + gif.url) : null;
+      const download = gif?.url?.startsWith("/api/velapi-image-go/asset/") ? await getWithRetry(origin + gif.url) : null;
       const bytes = download ? Buffer.from(await download.arrayBuffer()) : null;
       check(`${prompt}：双帧 GIF 以原始字节、.gif 和 image/gif 保存`, created.status === 200 && job?.status === "succeeded" &&
         hits.length === 1 && hits[0]?.route === (editing ? "/v1/images/edits" : "/v1/images/generations") &&
@@ -2395,7 +2413,7 @@ if (LIVE) {
     check("任务跑到终态", job?.status === "succeeded", job?.status === "succeeded" ? `${Math.round((Date.now() - started) / 1000)}s` : `${job?.status}: ${job?.error ?? ""}`);
     check("任务产出图片记录", Array.isArray(job?.images) && job.images.length > 0, `${job?.images?.length ?? 0} 张`);
     if (job?.images?.[0]) {
-      const image = await fetch(`${origin}${job.images[0].url}`);
+      const image = await getWithRetry(`${origin}${job.images[0].url}`);
       const bytes = Buffer.from(await image.arrayBuffer());
       // velapi 归一化后可能回 PNG 也可能是 JFIF(JPEG)，只要魔数和记录的 format 对得上就算过。
       const magic = bytes.subarray(0, 12);

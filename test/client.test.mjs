@@ -2627,7 +2627,7 @@ check(
         options.length === 12 &&
         options[0].label === "自动检测（默认）" &&
         options.find((item) => item.id === "images_edits").label === "图片编辑（/v1/images/edits）" &&
-        options.find((item) => item.id === "videos_generations").label === "视频生成（/v1/videos/generations）"
+        options.find((item) => item.id === "videos_generations").label === "视频生成（/v1/video/generations）"
       );
     })()
   );

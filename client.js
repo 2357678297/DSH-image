@@ -3125,6 +3125,9 @@ body[data-ds-dark-theme] .vig-bottom-jump{background:rgba(26,26,28,.94);border-c
 		};
 
 		const REPO_URL = "https://github.com/2357678297/DSH-image";
+/** 用户是否手动选过协议（视频生成等）：为真时跳过「模型↔协议」自动纠正。 */
+let endpointManualPick = false;
+
 /** 左侧栏面板 id（顶部功能栏那一行用它选中面板）。 */
 const PANEL_ID = "velapi-image-go";
 		/* 品牌标：仓库 assets/brand/blue-badge-96.png 的 96px 内联副本（原图在该目录的 @4x 里）。
@@ -5680,6 +5683,7 @@ const PANEL_ID = "velapi-image-go";
 							// 选模型顺手把「当前供应商」切到模型所属那条：两条链各管各的模型，
 							// 不切的话界面显示的还是上一条，请求也会跟着上一条跑（踩过 503）。
 							onChange: (id) => {
+								endpointManualPick = false;
 								const ownerId = providerIdForModel(providers, config, id);
 								void actions.saveConfig(ownerId && ownerId !== config.activeProviderId ? { defaultModel: id, activeProviderId: ownerId } : { defaultModel: id });
 							},
@@ -5812,7 +5816,20 @@ const PANEL_ID = "velapi-image-go";
 								style: { width: "auto", height: 28, padding: "0 8px" },
 								value: endpoint,
 								title: `${t("prov.endpoint")}：${protocolLabel(state.protocols, endpoint)}\n${t("prov.endpointHint")}`,
-								onChange: (event) => void actions.saveConfig({ defaultEndpoint: event.target.value })
+								onChange: (event) => {
+									const next = event.target.value;
+									const kind = state.protocols?.find?.((item) => item.id === next)?.kind || "";
+									// 手动切到视频协议：自动挑一个视频模型，别让「模型↔协议对齐」把选择弹回去。
+									endpointManualPick = kind === "video";
+									if (kind === "video") {
+										const videoModel = (providers || []).flatMap((item) => item.models || []).find((id) => modelKindOf(id, providers) === "video");
+										void actions.saveConfig(videoModel
+											? { defaultEndpoint: next, defaultModel: videoModel, activeProviderId: providerIdForModel(providers, config, videoModel) || config.activeProviderId }
+											: { defaultEndpoint: next });
+										return;
+									}
+									void actions.saveConfig({ defaultEndpoint: next });
+								}
 							},
 							generationProtocols(state.protocols).map((option) =>
 								h("option", { key: option.id, value: option.id, disabled:option.disabled, title: option.disabled ? t("chat.geminiReload") : option.label }, protocolShortLabel(option.id) + (option.disabled ? ` · ${t("common.restartNeed")}` : ""))
@@ -14770,6 +14787,8 @@ h(
 			   选了图片模型却停在视频协议时切回图片生成。只在两者真正冲突时写一次配置。 */
 			useEffect(() => {
 				if (!providers.length || !protocols.length || config.defaultEndpoint === GEMINI_NATIVE) return;
+				// 用户手动选过协议（例如视频生成）：这次不自动纠正回去。
+				if (endpointManualPick) return;
 				const modelKind = modelKindOf(config.defaultModel, providers);
 				const currentKind = protocols.find((item) => item.id === (config.defaultEndpoint || "auto"))?.kind || "auto";
 				if (modelKind === "video" && currentKind !== "video") void actions.saveConfig({ defaultEndpoint: "videos_generations" });

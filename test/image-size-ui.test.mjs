@@ -124,6 +124,16 @@ export async function auditImageSizeUI({host,check,wait,waitFor,flushSync,posts}
     await chooseModel('gpt-image-2.5-c');await until(()=>endpoint()?.value==='images_generations'&&imageSize(),'图片模型返回普通图片菜单');
     check('从Gemini/视频返回普通images，自动选择和3:4三档完整保留',imageSize()?.value==='auto'&&['auto',...triples.map(t=>t[1])].every(value=>menu().some(o=>o.value===value)));
     await assertNarrow('协议往返');
+    // 手动选「视频生成」：不能被「模型↔协议自动对齐」立刻弹回图片生成
+    await chooseModel('gpt-image-2.5-c');await until(()=>endpoint()?.value==='images_generations','回到图片协议');
+    const beforeVideos=posts.filter(p=>p.path==='/config').length;
+    set(endpoint(),'videos_generations');await wait(260);
+    const videoPosts=posts.filter(p=>p.path==='/config').slice(beforeVideos);
+    check('手动选「视频生成」后协议保持视频，不被自动纠正弹回',
+      endpoint()?.value==='videos_generations' && videoPosts.some(p=>p.body?.defaultEndpoint==='videos_generations'),
+      JSON.stringify({value:endpoint()?.value,posts:videoPosts.map(p=>p.body)}));
+    await chooseModel('gpt-image-2.5-c');await until(()=>endpoint()?.value==='images_generations','恢复图片协议');
+
     check('全流程只使用假宿主配置/生成，未走聊天或真实宿主写入',!posts.some(p=>p.path.startsWith('/chat/')||p.path==='/conversations/delete'||p.path==='/conversations/rename'));
 
     // 字段视图：勾选态来自「与标准值的差异」，取消勾选即回到标准值。

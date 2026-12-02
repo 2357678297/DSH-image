@@ -3153,7 +3153,7 @@ check(
   );
   check(
     "选模型就把「当前供应商」切到模型所属那条（不切 => 界面显示上一条、请求也跟上一条跑）",
-    /onChange: \(id\) => \{\s*const ownerId = providerIdForModel\(providers, config, id\);/.test(SOURCE) &&
+    /onChange: \(id\) => \{[\s\S]{0,90}const ownerId = providerIdForModel\(providers, config, id\);/.test(SOURCE) &&
       /activeProviderId: ownerId/.test(SOURCE) &&
       /h\(ModelPicker, \{\s*value: config\.defaultModel,/.test(SOURCE) &&
       /hints: catalog\.owners,/.test(SOURCE)

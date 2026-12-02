@@ -852,6 +852,28 @@ const volcJob = await runMockJob("火山协议测试", { seconds: "8", aspect_ra
   );
 }
 mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_generations" });
+/* 火山协议也要接受视频参考（content 里就是 video_url） */
+{
+  mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "volc_seedance" });
+  const mp4 = Buffer.concat([
+    Buffer.from([0x00,0x00,0x00,0x18]), Buffer.from("ftypisom", "latin1"),
+    Buffer.from([0x00,0x00,0x02,0x00]), Buffer.from("isomiso2avc1mp41", "latin1"),
+    Buffer.alloc(64)
+  ]);
+  const up = await call("/upload", { method: "POST", body: { name: "volc-ref.mp4", data: `data:video/mp4;base64,${mp4.toString("base64")}` } });
+  const refUrl = up.body?.item?.url;
+  mockHits.length = 0;
+  const job = await runMockJob("火山协议带视频参考", { videos: [refUrl] });
+  const post = mockHits.find((hit) => String(hit.url || "").includes("/contents/generations/tasks") && hit.method === "POST");
+  const parts = Array.isArray(post?.body?.content) ? post.body.content : [];
+  check(
+    "火山协议接受视频参考：content 里出现 video_url",
+    job.created.status === 200 && parts.some((part) => part.type === "video_url" && String(part.video_url?.url || "").includes(refUrl)),
+    JSON.stringify({ status: job.created.status, parts: parts.map((part) => part.type) })
+  );
+  mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_generations" });
+}
+
 function withVideoOk(job, sent, polls) {
   return job.job?.status === "succeeded" &&
     Array.isArray(sent?.content) && sent.content[0]?.type === "text" &&

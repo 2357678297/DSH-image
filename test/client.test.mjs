@@ -314,6 +314,12 @@ check(
     !/vig-btn is-ghost is-sm", onClick: \(\) => actions\.setView\("providers"\)/.test(SOURCE)
 );
 check(
+  "正文输入框聚焦时没有光圈、也不显示滚动条",
+  /\.vig-composer :where\(textarea,\.vig-input\):focus/.test(SOURCE) &&
+    /scrollbar-width:none/.test(SOURCE) &&
+    /::-webkit-scrollbar\{width:0;height:0\}/.test(SOURCE)
+);
+check(
   "视频附件不进 images、只按站内 URL 发送；结果卡写明随请求发出了什么",
   /const videoRefs = readyRefs\.filter/.test(SOURCE) &&
     /const videoUrls = videoRefs\.map\(\(item\) => item\.url\)/.test(SOURCE) &&

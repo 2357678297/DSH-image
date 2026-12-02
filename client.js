@@ -2387,6 +2387,9 @@ body[data-ds-dark-theme] .vig-toast.is-err{background:rgba(48,26,30,.96)}
    ============================================================ */
 .vig-root ::selection{background:var(--vig-accent);color:var(--vig-surface)}
 .vig-root :where(button,a,input,textarea,select,[tabindex]):focus-visible{outline:0;box-shadow:0 0 0 3px var(--vig-ring)}
+.vig-composer :where(textarea,.vig-input):focus,.vig-composer :where(textarea,.vig-input):focus-visible{outline:0!important;box-shadow:none!important;border:0!important;background:transparent!important}
+.vig-composer textarea.vig-input{overflow-y:auto;scrollbar-width:none}
+.vig-composer textarea.vig-input::-webkit-scrollbar{width:0;height:0}
 .vig-root :where(button,a,[role="button"]):disabled{opacity:.45;cursor:not-allowed}
 
 /* --- 排版尺度 --- */

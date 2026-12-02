@@ -809,6 +809,29 @@ mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_g
 mockHits.length = 0;
 const videoJob = await runMockJob("视频协议");
 check("协议=视频生成 → 打到 /v1/videos/generations", hitPaths().includes("/v1/videos/generations"), hitPaths().join(","));
+
+/* 视频参考附件：上传一条 mp4，配视频协议时随上游 body 一起发出去 */
+{
+  const mp4 = Buffer.concat([
+    Buffer.from([0x00,0x00,0x00,0x18]), Buffer.from("ftypisom", "latin1"),
+    Buffer.from([0x00,0x00,0x02,0x00]), Buffer.from("isomiso2avc1mp41", "latin1"),
+    Buffer.alloc(64)
+  ]);
+  const upVideo = await call("/upload", { method: "POST", body: { name: "ref.mp4", data: `data:video/mp4;base64,${mp4.toString("base64")}` } });
+  const refVideoUrl = upVideo.body?.item?.url;
+  mockHits.length = 0;
+  const withVideo = await runMockJob("视频参考附件", { videos: [refVideoUrl] });
+  const videoHit = mockHits.find((hit) => String(hit.path || hit.url || "").includes("/videos/generations")) || null;
+  const sent = videoHit?.body ?? videoHit?.payload ?? null;
+  check(
+    "视频参考随视频请求发给上游（video + videos）+ 任务里留痕",
+    withVideo.created.status === 200 &&
+      String(sent?.video || "") === refVideoUrl &&
+      Array.isArray(sent?.videos) && sent.videos[0] === refVideoUrl &&
+      JSON.stringify(withVideo.job?.requestVideos) === JSON.stringify([refVideoUrl]),
+    JSON.stringify({ sent: { video: sent?.video, videos: sent?.videos }, job: withVideo.job?.requestVideos })
+  );
+}
 check(
   "视频任务不假装出图：原样收下任务体，能认出地址就给出来",
   videoJob.job?.status === "succeeded" &&

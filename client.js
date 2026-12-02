@@ -15044,6 +15044,7 @@ h(
 			}, [config.defaultModel, config.defaultEndpoint, providers, protocols]); // eslint-disable-line react-hooks/exhaustive-deps
 
 			const state = {
+				skills, skillDir, skillUrl, skillBusy,
 				config,
 				providers,
 				library, libraryTotal, libraryLoadingMore, storageBusy:storageMoveLock.busy,

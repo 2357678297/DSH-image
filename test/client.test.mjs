@@ -3739,6 +3739,22 @@ check(
     /chat\.submitNetwork/.test(SOURCE)
 );
 check(
+  "Skill 管理页：列表来自 state.skills，空态与条目都能渲染",
+  (() => {
+    const withItems = renderToStaticMarkup(React.createElement(ui.SkillsView, {
+      state: { skills: [{ name: "seedance-2.0", description: "Seedance 2.0 video skill", hasSkillFile: true }], skillDir: "C:/Users/x/.dsh/skills", skillUrl: "", skillBusy: false },
+      actions: { loadSkills: () => {}, setSkillUrl: () => {}, installSkill: () => {}, removeSkill: () => {} }
+    }));
+    const empty = renderToStaticMarkup(React.createElement(ui.SkillsView, {
+      state: { skills: [], skillDir: "", skillUrl: "", skillBusy: false },
+      actions: { loadSkills: () => {}, setSkillUrl: () => {}, installSkill: () => {}, removeSkill: () => {} }
+    }));
+    return withItems.includes("seedance-2.0") && withItems.includes("Seedance 2.0 video skill") &&
+      !withItems.includes("还没有安装任何 Skill") &&
+      empty.includes("还没有安装任何 Skill");
+  })()
+);
+check(
   "附件行：结果卡按回执里的参考图/视频数显示，没有才说「没有附件」",
   (() => {
     const withVideo = renderToStaticMarkup(React.createElement(ui.JobTurn, {

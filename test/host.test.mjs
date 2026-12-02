@@ -873,6 +873,14 @@ check(
   JSON.stringify(videoJob.job?.video ?? null)
 );
 
+/* 时长改成 4–30 秒区间：任意整数都要收，超界夹回来 */
+mockHits.length = 0;
+await runMockJob("视频时长滑轨 17 秒", { seconds: "17" });
+check("时长 17 秒原样落到上游", (mockHits.find((hit) => String(hit.url||hit.path||"").includes("/videos/generations"))?.body?.seconds) === "17", JSON.stringify(mockHits.map(h => h.body?.seconds)));
+mockHits.length = 0;
+await runMockJob("视频时长越界", { seconds: "99" });
+check("时长超出 30 秒被夹到 30", (mockHits.find((hit) => String(hit.url||hit.path||"").includes("/videos/generations"))?.body?.seconds) === "30", JSON.stringify(mockHits.map(h => h.body?.seconds)));
+
 /* 视频时长：秒数落到上游 body（OpenAI 视频接口的 seconds），缺省回落 4 */
 mockHits.length = 0;
 await runMockJob("视频带时长", { seconds: "8" });

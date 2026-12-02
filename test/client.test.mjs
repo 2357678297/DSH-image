@@ -3430,8 +3430,9 @@ check(
       /videoResolution: resolution, videoSize: videoSizeFor/.test(SOURCE) &&
       /isVideoEndpoint \? config\.videoSize \|\| "1280x720" : config\.defaultSize/.test(SOURCE) &&
       /n: isVideoEndpoint \? 1 : config\.defaultCount/.test(SOURCE) &&
-      /const VIDEO_SECONDS = \[/.test(SOURCE) &&
-      /actions\.saveConfig\(\{ videoSeconds: event\.target\.value \}\)/.test(SOURCE) &&
+      /"data-video-seconds": "1"/.test(SOURCE) &&
+      /type: "range", min: 4, max: 30, step: 1/.test(SOURCE) &&
+      /actions\.saveConfig\(\{ videoSeconds: String\(event\.target\.value\) \}\)/.test(SOURCE) &&
       /seconds: isVideoEndpoint \? config\.videoSeconds \|\| "4" : ""/.test(SOURCE)
   );
   check(

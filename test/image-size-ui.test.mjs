@@ -117,8 +117,8 @@ export async function auditImageSizeUI({host,check,wait,waitFor,flushSync,posts}
     const videoSelects=all('.vig-tools-pop select').filter(n=>!n.classList.contains('vig-endpoint'));
     const ratio=videoSelects.find(n=>Array.from(n.options).map(o=>o.value).join(',')==='16:9,9:16,1:1,4:3,3:4,21:9');
     const resolution=videoSelects.find(n=>Array.from(n.options).map(o=>o.value).join(',')==='480p,720p,1080p');
-    const seconds=videoSelects.find(n=>Array.from(n.options).map(o=>o.value).join(',')==='4,6,8,10,12');
-    check('切视频后保留独立比例/480p-1080p/时长菜单，不注入auto或图片像素',!imageSize()&&!get('[data-gemini-size]')&&!!ratio&&!!resolution&&!!seconds&&videoSelects.every(n=>!Array.from(n.options).some(o=>o.value==='auto'||o.value==='1152x1536')));
+    const seconds=get('[data-video-seconds]');
+    check('切视频后保留独立比例/480p-1080p/时长菜单，不注入auto或图片像素',!imageSize()&&!get('[data-gemini-size]')&&!!ratio&&!!resolution&&!!seconds&&seconds.min==='4'&&seconds.max==='30'&&videoSelects.every(n=>!Array.from(n.options).some(o=>o.value==='auto'||o.value==='1152x1536')));
     set(ratio,'3:4');set(resolution,'1080p');editor=await openJson();preview=parseJson();
     check('视频3:4仍生成1080x1440与独立时长，不沿用图片auto',preview.endpoint==='videos_generations'&&preview.size==='1080x1440'&&preview.seconds==='4'&&noRatio(preview),bodyDetail(preview));closeJson();
     await chooseModel('gpt-image-2.5-c');await until(()=>endpoint()?.value==='images_generations'&&imageSize(),'图片模型返回普通图片菜单');

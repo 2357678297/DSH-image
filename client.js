@@ -44,7 +44,7 @@ window.__ModuleLoader__.load({
 		   Kling/Seedance/Veo 用 aspect_ratio + resolution，这里先归一到像素 size）。 */
 		const VIDEO_RATIOS = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"];
 		const VIDEO_RESOLUTIONS = ["480p", "720p", "1080p"];
-		const VIDEO_SECONDS = ["4", "6", "8", "10", "12"];
+		const VIDEO_SECONDS = ["4", "6", "8", "10", "12"]; // 旧固定档，仅作历史兼容；界面已改 4–30 滑轨
 		const VIDEO_SHORT_SIDE = { "480p": 480, "720p": 720, "1080p": 1080 };
 		/** 比例 × 分辨率 → 像素尺寸（短边 = 分辨率档，长边按比例四舍五入到偶数）。 */
 		function videoSizeFor(ratio, resolution) {
@@ -2773,6 +2773,9 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-muse-add-name{font-size:12.5px;font-weight:600}
 .vig-muse-add-slots{display:flex;flex-wrap:wrap;gap:6px}
 .vig-muse-add-slots .vig-btn{height:26px;min-height:26px;padding:0 10px;font-size:11.5px}
+.vig-sec-slider{display:inline-flex;align-items:center;gap:6px;flex:none}
+.vig-sec-slider input[type=range]{width:112px;height:20px;accent-color:var(--vig-accent);cursor:pointer}
+.vig-sec-value{min-width:30px;font-size:11.5px;color:var(--vig-text-muted);font-variant-numeric:tabular-nums}
 .vig-think-pick{width:min(520px,100%)}
 .vig-think-pick-list{display:flex;flex-direction:column;gap:4px;max-height:min(44dvh,360px);overflow:auto}
 .vig-think-pick-item{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:var(--vig-surface-sunken);text-align:left;cursor:pointer}
@@ -5705,18 +5708,19 @@ const PANEL_ID = "velapi-image-go";
 										},
 										VIDEO_RESOLUTIONS.map((value) => h("option", { key: value, value, title: `${value} · ${t("chat.videoResolution")}` }, value))
 									),
-									// 时长：上游视频接口的 seconds（4/6/8/10/12 秒）
+									// 时长：4–30 秒滑轨，拖动即写入配置（上游 seconds）
 									h(
-										"select",
-										{
-											key: "video-seconds",
-											className: "vig-sel",
-											style: { width: "auto", height: 28, padding: "0 8px" },
-											value: VIDEO_SECONDS.includes(config.videoSeconds || "") ? config.videoSeconds : "4",
-											title: `${t("chat.videoSeconds")} · ${videoSizeFor(config.videoRatio || "16:9", config.videoResolution || "720p")}`,
-											onChange: (event) => void actions.saveConfig({ videoSeconds: event.target.value })
-										},
-										VIDEO_SECONDS.map((value) => h("option", { key: value, value, title: `${value} 秒 · ${t("chat.videoSeconds")}` }, `${value}s`))
+										"label",
+										{ key: "video-seconds", className: "vig-sec-slider", title: `${t("chat.videoSeconds")} · ${videoSizeFor(config.videoRatio || "16:9", config.videoResolution || "720p")}` },
+										h("input", {
+											type: "range", min: 4, max: 30, step: 1,
+											"data-video-seconds": "1",
+											value: Math.min(30, Math.max(4, Number(config.videoSeconds) || 4)),
+											"aria-label": t("chat.videoSeconds"),
+											onChange: (event) => void actions.saveConfig({ videoSeconds: String(event.target.value) }),
+											onInput: (event) => void actions.saveConfig({ videoSeconds: String(event.target.value) })
+										}),
+										h("span", { className: "vig-sec-value", "data-video-seconds-value": "1" }, `${Math.min(30, Math.max(4, Number(config.videoSeconds) || 4))}s`)
 									)
 								]
 							: h(

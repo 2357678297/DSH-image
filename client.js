@@ -547,6 +547,7 @@ function writeConvSetting(id, settings) {
 			"chat.contextOff": "上下文管理：关 —— 按原话直接生成",
 			"chat.planFailed": "上下文整理失败，已按原话生成",
 			"chat.planRewrite": "改写",
+			"chat.thinkingPick": "选一个思考模型", "chat.thinkingNoModel": "没有可用于思考的模型：先在「供应商管理」里刷新模型列表。",
 			"chat.thinkingToggle": "思考辅助",
 			"chat.thinkingHelp": "使用所选思考模型整理提示词，再交给当前生图模型。",
 			"chat.thinkingUnavailable": "请在当前生图供应商的设置中选择可用的思考模型",
@@ -1204,6 +1205,7 @@ function writeConvSetting(id, settings) {
 			"confirm.title": "Confirm before sending", "confirm.hint": "The thinking step rewrote your prompt. Confirm or correct it, then send; cancel sends nothing.",
 			"confirm.prompt": "Prompt that will be sent", "confirm.summary": "Key visual constraints", "confirm.send": "Confirm & generate", "confirm.cancel": "Cancel",
 			"confirm.fail": "Thinking step failed: {error}",
+			"chat.thinkingPick": "Pick a thinking model", "chat.thinkingNoModel": "No usable model yet — refresh the model list in Providers first.",
 			"chat.thinkingToggle": "Think",
 			"chat.thinkingHelp": "The selected thinking model refines the prompt before the image model generates.",
 			"chat.thinkingUnavailable": "The selected image provider has no available multimodal thinking model",
@@ -2761,6 +2763,11 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-muse-add-name{font-size:12.5px;font-weight:600}
 .vig-muse-add-slots{display:flex;flex-wrap:wrap;gap:6px}
 .vig-muse-add-slots .vig-btn{height:26px;min-height:26px;padding:0 10px;font-size:11.5px}
+.vig-think-pick{width:min(520px,100%)}
+.vig-think-pick-list{display:flex;flex-direction:column;gap:4px;max-height:min(44dvh,360px);overflow:auto}
+.vig-think-pick-item{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:var(--vig-surface-sunken);text-align:left;cursor:pointer}
+.vig-think-pick-item:hover{background:var(--vig-accent-soft)}
+.vig-think-pick-name{font-size:12.5px;font-weight:600;flex:none}
 .vig-plan{width:min(720px,100%)}
 .vig-plan-summary{margin:2px 0 8px;font-size:12px;line-height:1.6;color:var(--vig-text-muted);overflow-wrap:anywhere}
 .vig-plan-text{width:100%;resize:vertical;min-height:150px;font-size:12.5px;line-height:1.65;font-family:inherit}
@@ -3893,9 +3900,18 @@ const PANEL_ID = "velapi-image-go";
 
 		function useToasts() {
 			const [items, setItems] = useState([]);
+			/* 同一句提示连点不再刷屏：2 秒内同文同色只留最新一条（踩过：连点按钮叠十几条红条）。 */
+			const lastRef = useRef({ key: "", at: 0 });
 			const push = useCallback((message, tone) => {
+				const key = `${tone || ""}|${message}`;
+				const now = Date.now();
+				if (lastRef.current.key === key && now - lastRef.current.at < 2000) {
+					lastRef.current.at = now;
+					return;
+				}
+				lastRef.current = { key, at: now };
 				const id = Math.random().toString(36).slice(2);
-				setItems((list) => [...list, { id, message, tone }]);
+				setItems((list) => [...list.slice(-4), { id, message, tone }]);
 				setTimeout(() => setItems((list) => list.filter((item) => item.id !== id)), 4200);
 			}, []);
 			return [h(ToastHost, { items }), push];
@@ -5868,7 +5884,13 @@ const PANEL_ID = "velapi-image-go";
 							onClick: () => {
 								// 只在原地开/关；配不配思考模型是设置页的事，点这里不跳页。
 								if (state.thinkingEnabled || state.thinkingAvailable) actions.setThinking(!state.thinkingEnabled);
-								else if (state.imageThinking) actions.toast(t("chat.thinkingUnavailable"), "err");
+								else if (state.imageThinking) {
+									// 没配思考模型就地选一个，别把人送去别的页面
+									const pool = (state.providers || []).flatMap((provider) => (provider.models || [])
+										.filter((model) => ["chat", "image"].includes(modelKindOf(model, state.providers)))
+										.map((model) => ({ providerId: provider.id, providerName: provider.name || provider.id, model })));
+									setThinkPick({ models: pool });
+								}
 								else actions.toast(t("chat.thinkingReload"), "err");
 							}
 						}, t("chat.thinkingToggle")),
@@ -13356,6 +13378,8 @@ h(
 			/* 思考之后先确认：{prompt, summary, thinkingModel}；确认后把（可能改过的）提示词交回去 */
 			const [planDialog, setPlanDialog] = useState(null);
 			const planResolve = useRef(null);
+			/* 就地选思考模型（点「思考辅助」但还没配模型时用，不跳页） */
+			const [thinkPick, setThinkPick] = useState(null); // {providerId, models:[{providerId,providerName,model}]}
 			/* 查看器「裁切并分配」：选目标模特与切法 */
 			/* 模特卡「选图填充」：多选图库图，按选中顺序从起点格位往后填 */
 			const [filling, setFilling] = useState(null); // {modelId, start, trim, ids, busy}
@@ -14613,6 +14637,20 @@ h(
 						setFilling({ ...current, busy: false });
 					}
 				},
+				/** 就地把某个供应商的思考模型定下来，并打开「思考辅助」。 */
+				applyThinkingModel: async ({ providerId, model }) => {
+					try {
+						const payload = await call("/providers", { method: "POST", body: { id: providerId, thinkingModel: model } });
+						const item = payload?.item;
+						if (item) setProviders((list) => list.map((row) => (row.id === item.id ? { ...row, ...item } : row)));
+						setThinkPick(null);
+						setThinkingPreference(true);
+						toast(t("chat.thinkingReady", { provider: "", model }));
+					} catch (error) {
+						toast(String(error?.message ?? error), "err");
+					}
+				},
+				closeThinkPick: () => setThinkPick(null),
 				/** 思考辅助跑完后，等用户确认 / 纠正提示词；返回最终提示词，取消返回 null。 */
 				askPlanConfirm: (plan) => new Promise((resolve) => {
 					planResolve.current = resolve;
@@ -14987,6 +15025,28 @@ h(
 								)
 							);
 						})()
+					: null,
+				thinkPick
+					? h(
+							WorkbenchDialog,
+							{ label: t("chat.thinkingPick"), onDismiss: () => actions.closeThinkPick() },
+							h(
+								"div",
+								{ className: "vig-modal vig-think-pick", onClick: (event) => event.stopPropagation() },
+								h("span", { className: "vig-modal-title" }, t("chat.thinkingPick")),
+								h("p", { className: "vig-muted", style: { fontSize: 12, margin: "4px 0 8px" } }, t("prov.thinkingModelHint")),
+								thinkPick.models.length === 0
+									? h("div", { className: "vig-muted" }, t("chat.thinkingNoModel"))
+									: h("div", { className: "vig-think-pick-list" },
+										thinkPick.models.map((row) => h("button", {
+											key: `${row.providerId}:${row.model}`,
+											type: "button", className: "vig-think-pick-item", "data-think-pick": `${row.providerId}:${row.model}`,
+											onClick: () => void actions.applyThinkingModel(row)
+										}, h("span", { className: "vig-think-pick-name" }, row.model), h("span", { className: "vig-muted" }, row.providerName)))),
+								h("div", { style: { display: "flex", justifyContent: "flex-end", marginTop: 10 } },
+									h("button", { className: "vig-btn", onClick: () => actions.closeThinkPick() }, t("common.close")))
+							)
+						)
 					: null,
 				planDialog
 					? h(

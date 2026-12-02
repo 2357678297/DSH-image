@@ -308,13 +308,13 @@ check("注册带唯一 id", tabDef?.id === "dsh-plugin-velapi-image-go", String(
 check("priority 是档位字符串而非数字", tabDef?.priority === "extension", String(tabDef?.priority));
 check("面板席位用注册 id 当 key", mounted.slots.get("sidebar.right.pane.tab")?.options?.key === "dsh-plugin-velapi-image-go");
 check(
-  "点「思考辅助」只切开关，不跳转到供应商页",
+  "点「思考辅助」只切开关：未配模型就地选，不跳转到供应商页",
   (() => {
     const i = SOURCE.indexOf('"data-image-thinking": "1"');
-    const seg = SOURCE.slice(i, i + 900);
+    const seg = SOURCE.slice(i, i + 1400);
     return seg.includes('actions.setThinking(!state.thinkingEnabled)') &&
       !seg.includes('setView("providers")') &&
-      /toast\(t\("chat\.thinking(Unavailable|Reload)"\)/.test(seg);
+      /setThinkPick\(\{ models: pool \}\)/.test(seg);
   })()
 );
 check(

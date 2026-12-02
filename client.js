@@ -1825,7 +1825,8 @@ body[data-ds-dark-theme] .vig-mark{background:var(--vig-accent);color:var(--vig-
 .vig-refs{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0}
 .vig-ref{position:relative;flex:none;width:54px;height:54px;border:1px solid var(--vig-line);
 	border-radius:10px;background:var(--vig-surface-soft);overflow:hidden}
-.vig-ref img{width:100%;height:100%;object-fit:cover;display:block}
+.vig-ref img,.vig-ref video{width:100%;height:100%;object-fit:cover;display:block}
+.vig-ref video{background:#000}
 .vig-ref-x{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:999px;
 	display:inline-flex;align-items:center;justify-content:center;
 	background:rgba(20,26,38,.62);color:#fff;opacity:.85}
@@ -1833,7 +1834,8 @@ body[data-ds-dark-theme] .vig-mark{background:var(--vig-accent);color:var(--vig-
 .vig-ref-open{display:block;width:100%;height:100%;padding:0;border:0;border-radius:inherit;background:transparent;cursor:zoom-in;touch-action:manipulation}
 .vig-ref-open:focus-visible{outline:2px solid var(--vig-accent);outline-offset:-3px}
 .vig-ref:has(.vig-ref-open){overflow:visible}
-.vig-ref-open img{border-radius:inherit}
+.vig-ref-open img,.vig-ref-open video{border-radius:inherit}
+.vig-ref-open video{pointer-events:none}
 .vig-ref:has(.vig-ref-open) .vig-ref-x{width:24px;height:24px;top:-4px;right:-4px;z-index:1}
 /* 附件编辑只保留原像素画布与有界矢量日志；棋盘背景是 CSS，不烘进透明 PNG。 */
 .vig-modal.vig-attachment-editor{width:min(960px,100%);height:min(780px,100%);padding:12px;gap:8px;overflow:hidden}
@@ -1851,6 +1853,7 @@ body[data-ds-dark-theme] .vig-mark{background:var(--vig-accent);color:var(--vig-
 .vig-attachment-crop-inputs label{display:flex;flex-direction:column;gap:4px;font-size:12px;flex:1 1 60px;min-width:0}
 .vig-attachment-crop-inputs input{width:100%;box-sizing:border-box;height:32px;padding:4px 6px;border:1px solid var(--vig-line);border-radius:6px;background:var(--vig-surface);color:var(--vig-text);font:inherit}
 .vig-attachment-stage{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:100px;flex:1 0 160px;overflow:hidden;border:1px solid var(--vig-line);border-radius:8px;background:var(--vig-surface-soft)}
+.vig-attachment-stage video{display:block;max-width:100%;max-height:100%;background:#000}
 .vig-attachment-stage canvas{display:block;max-width:100%;max-height:100%;position:absolute;user-select:none;touch-action:none;background-color:#fff;background-image:linear-gradient(45deg,#ddd 25%,transparent 25%),linear-gradient(-45deg,#ddd 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ddd 75%),linear-gradient(-45deg,transparent 75%,#ddd 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
 .vig-attachment-crop-rect{position:absolute;pointer-events:none;box-sizing:border-box;border:2px solid var(--vig-accent);box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
 .vig-attachment-footer{justify-content:flex-end}
@@ -3686,6 +3689,15 @@ const PANEL_ID = "velapi-image-go";
 		}
 		function AttachmentEditor({ target, onClose, onSave }) {
 			const canvasRef = useRef(null), stageRef = useRef(null), previewRef = useRef(null), imageRef = useRef(null), gesture = useRef(null);
+			// 视频附件不走 canvas 工具链：只给一个能播的预览，编辑按钮全部隐藏。
+			const isVideoTarget = /^data:video\//.test(String(target?.dataUrl || "")) || /\.(mp4|webm|mov|avi)(\?|$)/i.test(String(target?.url || ""));
+			if (isVideoTarget) return h(WorkbenchDialog, { label: target?.name || "视频", onDismiss: onClose },
+				h("div", { className: "vig-modal vig-attachment-editor", onClick: (event) => event.stopPropagation() },
+					h("div", { className: "vig-attachment-head" }, h("span", { className: "vig-modal-title" }, target?.name || "视频")),
+					h("div", { className: "vig-attachment-content" },
+						h("div", { className: "vig-attachment-stage", "data-video-preview": "1" },
+							h("video", { src: target?.url || target?.dataUrl, controls: true, playsInline: true, preload: "metadata", style: { maxWidth: "100%", maxHeight: "100%" } }))),
+					h("div", { className: "vig-attachment-footer" }, h("button", { className: "vig-btn", onClick: onClose }, t("common.close")))));
 			const history = useRef({ops:[], cursor:0}), alive = useRef(true), saveLock = useRef(false);
 			const [, setRevision] = useState(0), [tool, setTool] = useState("view");
 			const [color, setColor] = useState("#ef4444"), [width, setWidth] = useState(12);

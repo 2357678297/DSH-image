@@ -308,6 +308,13 @@ check("注册带唯一 id", tabDef?.id === "dsh-plugin-velapi-image-go", String(
 check("priority 是档位字符串而非数字", tabDef?.priority === "extension", String(tabDef?.priority));
 check("面板席位用注册 id 当 key", mounted.slots.get("sidebar.right.pane.tab")?.options?.key === "dsh-plugin-velapi-image-go");
 check(
+  "视频附件不撑破布局：缩略卡按 54px、附件编辑器用 <video> 预览而不是 canvas",
+  /\.vig-ref img,\.vig-ref video\{width:100%;height:100%;object-fit:cover/.test(SOURCE) &&
+    /const isVideoTarget = \/\^data:video/.test(SOURCE) &&
+    SOURCE.includes('"data-video-preview": "1"') &&
+    /\.vig-attachment-stage video\{display:block;max-width:100%;max-height:100%/.test(SOURCE)
+);
+check(
   "点「思考辅助」先切开关（立刻有视觉反馈），未配模型就地选，不跳转",
   (() => {
     const i = SOURCE.indexOf('"data-image-thinking": "1"');

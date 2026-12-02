@@ -141,6 +141,7 @@ function writeConvSetting(id, settings) {
 			"images_generations",
 			"images_edits",
 			"videos_generations",
+			"volc_seedance",
 			"embeddings"
 		];
 
@@ -156,6 +157,7 @@ function writeConvSetting(id, settings) {
 			images_generations: "prov.endpointImages",
 			images_edits: "prov.endpointEdits",
 			videos_generations: "prov.endpointVideos",
+			volc_seedance: "prov.endpointVolc",
 			embeddings: "prov.endpointEmbeddings"
 		};
 
@@ -171,6 +173,7 @@ function writeConvSetting(id, settings) {
 			images_generations: "prov.shortImages",
 			images_edits: "prov.shortEdits",
 			videos_generations: "prov.shortVideos",
+			volc_seedance: "prov.shortVolc",
 			embeddings: "prov.shortEmbeddings"
 		};
 
@@ -895,7 +898,7 @@ function writeConvSetting(id, settings) {
 			"prov.shortRerank": "重排",
 			"prov.shortImages": "图片生成",
 			"prov.shortEdits": "图片编辑",
-			"prov.shortVideos": "视频生成",
+			"prov.shortVideos": "视频生成", "prov.shortVolc": "火山协议",
 			"prov.shortEmbeddings": "向量",
 			"err.upstream": "上游报错",
 			"err.upstreamShow": "看原始报错",
@@ -1537,7 +1540,7 @@ function writeConvSetting(id, settings) {
 			"prov.shortRerank": "Rerank",
 			"prov.shortImages": "Image gen",
 			"prov.shortEdits": "Image edits",
-			"prov.shortVideos": "Video gen",
+			"prov.shortVideos": "Video gen", "prov.shortVolc": "Volcengine",
 			"prov.shortEmbeddings": "Embeddings",
 			"err.upstream": "Upstream error",
 			"err.upstreamShow": "Show raw error",

@@ -2615,8 +2615,8 @@ check(
   };
 
   check(
-    "协议表：11 条，含图片编辑与视频生成这两条新链",
-    w.PROTOCOL_IDS.length === 11 && w.PROTOCOL_IDS.includes("images_edits") && w.PROTOCOL_IDS.includes("videos_generations"),
+    "协议表：12 条，含图片编辑、视频生成与火山协议（Seedance）",
+    w.PROTOCOL_IDS.length === 12 && w.PROTOCOL_IDS.includes("images_edits") && w.PROTOCOL_IDS.includes("videos_generations") && w.PROTOCOL_IDS.includes("volc_seedance"),
     w.PROTOCOL_IDS.join(",")
   );
   check(
@@ -2624,7 +2624,7 @@ check(
     (() => {
       const options = w.protocolOptions([]);
       return (
-        options.length === 11 &&
+        options.length === 12 &&
         options[0].label === "自动检测（默认）" &&
         options.find((item) => item.id === "images_edits").label === "图片编辑（/v1/images/edits）" &&
         options.find((item) => item.id === "videos_generations").label === "视频生成（/v1/videos/generations）"

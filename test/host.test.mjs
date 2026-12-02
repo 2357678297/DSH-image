@@ -457,7 +457,15 @@ const mockServer = http.createServer((request, response) => {
         }
       ]
     };
-    const video = path.includes("/videos/generations");
+    const video = path.includes("/videos/generations") || path.includes("/contents/generations/tasks");
+    if (path.includes("/contents/generations/tasks")) {
+      const isPoll = path.split("/contents/generations/tasks").pop().replace(/\?.*$/, "").length > 0;
+      const payloadOut = isPoll
+        ? { id: "cgt-1", status: "succeeded", content: { video_url: "https://cdn.example.com/volc.mp4" } }
+        : { id: "cgt-1", status: "queued" };
+      response.writeHead(200, { "content-type": "application/json" });
+      return response.end(JSON.stringify(payloadOut));
+    }
     /* 过程留痕用例回真 PNG（1x1），新增尺寸矩阵也使用这条既有本机夹具。
        编辑仅为专用提示词开口子，原有编辑失败用例仍保持 502。 */
     const provenanceOk = !video && (path.includes("/images/generations") && String(payload?.prompt ?? "").includes("留痕") || path.includes("/images/edits") && raw.includes("普通尺寸留痕"));
@@ -809,6 +817,30 @@ mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_g
 mockHits.length = 0;
 const videoJob = await runMockJob("视频协议");
 check("协议=视频生成 → 打到 /v1/videos/generations", hitPaths().includes("/v1/videos/generations"), hitPaths().join(","));
+
+/* 火山协议（Seedance）：content 数组 + 任务轮询拿 video_url */
+mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "volc_seedance" });
+mockHits.length = 0;
+const volcJob = await runMockJob("火山协议测试", { seconds: "8", aspect_ratio: "9:16" });
+{
+  const post = mockHits.find((hit) => String(hit.url || "").includes("/contents/generations/tasks") && hit.method === "POST");
+  const poll = mockHits.filter((hit) => hit.method === "GET" && String(hit.url || "").includes("/contents/generations/tasks/"));
+  const sent = post?.body ?? null;
+  check(
+    "火山协议：POST /contents/generations/tasks + 轮询任务，最终拿到 video_url",
+    withVideoOk(volcJob, sent, poll.length),
+    JSON.stringify({ sent: sent && { model: sent.model, ratio: sent.ratio, duration: sent.duration, content: Array.isArray(sent.content) ? sent.content.length : null }, polls: poll.length, video: volcJob.job?.video?.url })
+  );
+}
+mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_generations" });
+function withVideoOk(job, sent, polls) {
+  return job.job?.status === "succeeded" &&
+    Array.isArray(sent?.content) && sent.content[0]?.type === "text" &&
+    sent.ratio === "9:16" && sent.duration === 8 &&
+    polls >= 1 &&
+    String(job.job?.video?.url || "").includes("cdn.example.com");
+}
+
 
 /* 视频参考附件：上传一条 mp4，配视频协议时随上游 body 一起发出去 */
 {

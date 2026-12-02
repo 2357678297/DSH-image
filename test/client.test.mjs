@@ -308,6 +308,16 @@ check("注册带唯一 id", tabDef?.id === "dsh-plugin-velapi-image-go", String(
 check("priority 是档位字符串而非数字", tabDef?.priority === "extension", String(tabDef?.priority));
 check("面板席位用注册 id 当 key", mounted.slots.get("sidebar.right.pane.tab")?.options?.key === "dsh-plugin-velapi-image-go");
 check(
+  "思考辅助之后有「确认或纠正」一步：dryRun 拿提示词 → 弹层 → 确认才发请求",
+  /dryRun: true/.test(SOURCE) &&
+    SOURCE.includes('"data-plan-prompt": "1"') &&
+    SOURCE.includes('"data-plan-send": "1"') &&
+    SOURCE.includes('"data-plan-cancel": "1"') &&
+    /const confirmed = await new Promise\(\(resolve\) => \{[\s\S]{0,120}planResolve\.current = resolve/.test(SOURCE) &&
+    /thinking: false,\s*\n\s*thinkingConfirmed: true/.test(SOURCE) &&
+    /if \(confirmed == null\)/.test(SOURCE)
+);
+check(
   "模特卡用「选图填充」：多选 + 起点 + 顺带裁边（不再有拆图入口）",
   SOURCE.includes('"data-muse-fill-open"') &&
     /"museFill\.title": "选图填充"/.test(SOURCE) &&

@@ -2024,6 +2024,15 @@ await new Promise((resolve) => badKeyServer.close(resolve));
     check('图生图：思考看到当前有序参考、会话历史结果图和原词；生图只收到当前附件与蒙版',edited.job?.status==='succeeded' && Array.isArray(parts) && parts[0]?.text.includes(raw) && parts[0]?.text.includes('本会话最近对话') && JSON.stringify(parts.filter(p=>p.type==='image_url').map(p=>p.image_url.url.split(',')[1]))===JSON.stringify([tinyPng,alternate,tinyPng]) && JSON.stringify(pixels)===JSON.stringify(expected) && files.get('prompt')===refined && files.getAll('mask').length===1 && edited.job.thinkingRetryUnavailable);
     const native = await run({thinking:true,model:nativeModel,endpoint:'gemini_generate',size:'2K',aspect_ratio:'auto',n:1,mode:'edit',images:[ref,alternate]});
     check('Gemini 原生：思考在 chat 接口、图片在原生接口，auto 档位和参考图顺序保留',native.job?.status==='succeeded' && native.wire.length===2 && native.wire[1]?.url===`/a/v1beta/models/${nativeModel}:generateContent` && native.wire[1]?.body?.contents?.[0]?.parts?.[0]?.text===refined && JSON.stringify(native.wire[1]?.body?.contents?.[0]?.parts?.slice(1).map(p=>p.inlineData?.data))===JSON.stringify(expected) && JSON.stringify(native.wire[1]?.body?.generationConfig?.imageConfig)==='{"imageSize":"2K"}');
+    /* 思考之后先确认：dryRun 只跑到思考那一步，返回改写后的提示词，不入队不生成 */
+    {
+      const at=hits.length;
+      const preview=await post({thinking:true,userText:raw,size:'2304x3072',n:2,dryRun:true});
+      check('dryRun：只发一次思考请求，返回改写后的提示词与摘要，不入队',
+        preview.status===200 && preview.body?.prompt===refined && preview.body?.summary===summary &&
+        hits.length===at+1 && hits.at(-1)?.url==='/a/v1/chat/completions' && !preview.body?.job,
+        JSON.stringify({status:preview.status,prompt:preview.body?.prompt,hits:hits.length-at}));
+    }
     const ran = hits.length;
     for (const opts of [{providerId:b.id},{providerId:'nope'},{endpoint:'videos_generations'},{model:helper},{images:['https://example.invalid/image.png']},{images:['data:image/png;base64,YQ==']},{images:Array(5).fill(ref)}]) {
       const invalid = await post({thinking:true,...opts});

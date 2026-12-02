@@ -1201,6 +1201,9 @@ function writeConvSetting(id, settings) {
 			"chat.contextOff": "Context manager: off — generate from your text as-is",
 			"chat.planFailed": "Context rewrite failed — generating from your text as-is",
 			"chat.planRewrite": "Rewritten",
+			"confirm.title": "Confirm before sending", "confirm.hint": "The thinking step rewrote your prompt. Confirm or correct it, then send; cancel sends nothing.",
+			"confirm.prompt": "Prompt that will be sent", "confirm.summary": "Key visual constraints", "confirm.send": "Confirm & generate", "confirm.cancel": "Cancel",
+			"confirm.fail": "Thinking step failed: {error}",
 			"chat.thinkingToggle": "Think",
 			"chat.thinkingHelp": "The selected thinking model refines the prompt before the image model generates.",
 			"chat.thinkingUnavailable": "The selected image provider has no available multimodal thinking model",
@@ -2758,6 +2761,9 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-muse-add-name{font-size:12.5px;font-weight:600}
 .vig-muse-add-slots{display:flex;flex-wrap:wrap;gap:6px}
 .vig-muse-add-slots .vig-btn{height:26px;min-height:26px;padding:0 10px;font-size:11.5px}
+.vig-plan{width:min(720px,100%)}
+.vig-plan-summary{margin:2px 0 8px;font-size:12px;line-height:1.6;color:var(--vig-text-muted);overflow-wrap:anywhere}
+.vig-plan-text{width:100%;resize:vertical;min-height:150px;font-size:12.5px;line-height:1.65;font-family:inherit}
 .vig-muse-fill{width:min(760px,100%)}
 .vig-muse-fill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;max-height:min(46dvh,380px);overflow:auto}
 .vig-muse-pick-item{position:relative}
@@ -13346,6 +13352,9 @@ h(
 			const [modelTarget, setModelTarget] = useState(null);
 			/* 统一取名弹层：Electron 没有 window.prompt，重命名一律走这里。 */
 			const [promptDialog, setPromptDialog] = useState(null);
+			/* 思考之后先确认：{prompt, summary, thinkingModel}；确认后把（可能改过的）提示词交回去 */
+			const [planDialog, setPlanDialog] = useState(null);
+			const planResolve = useRef(null);
 			/* 查看器「裁切并分配」：选目标模特与切法 */
 			/* 模特卡「选图填充」：多选图库图，按选中顺序从起点格位往后填 */
 			const [filling, setFilling] = useState(null); // {modelId, start, trim, ids, busy}
@@ -13916,7 +13925,45 @@ h(
 						referenceUrl: Object.hasOwn(override, "referenceUrl") ? requestBody.referenceUrl : urls[0] || ""
 					};
 					if (discardedConvs.current.has(requestBody.conversationId)) return;
-					const payload = await call("/generate", { method: "POST", body: finalBody });
+					/* 思考辅助 → 询问确认或纠正 → 请求内容。
+					   先让宿主只跑到思考那一步（dryRun），把改写后的提示词摆出来；
+					   用户确认（可以改）之后才真正入队生成；取消则什么都不发。 */
+					let submitBody = finalBody;
+					if (requestBody.thinking === true) {
+						let plan = null;
+						try {
+							plan = await call("/generate", { method: "POST", body: { ...finalBody, dryRun: true } });
+						} catch (error) {
+							toast(t("confirm.fail", { error: String(error?.message ?? error) }), "err");
+							awaitingJobs.current.delete(seq);
+							if (isCurrent() && inputEpoch.current === referenceEpoch && !draftNow.current) setDraft(inputText);
+							return;
+						}
+						const confirmed = await new Promise((resolve) => {
+							planResolve.current = resolve;
+							setPlanDialog({
+								prompt: plan?.prompt || finalBody.prompt,
+								summary: plan?.summary || "",
+								thinkingModel: plan?.thinkingModel || ""
+							});
+						});
+						if (confirmed == null) {
+							// 取消：不生成，把草稿还原，免得用户以为发出去了。
+							awaitingJobs.current.delete(seq);
+							if (isCurrent() && inputEpoch.current === referenceEpoch && !draftNow.current) setDraft(inputText);
+							toast(t("confirm.cancel"));
+							return;
+						}
+						submitBody = {
+							...finalBody,
+							prompt: confirmed,
+							planNote: plan?.summary || finalBody.planNote || "",
+							// 已经思考并确认过：这次直接进生图，别让宿主再思考一遍。
+							thinking: false,
+							thinkingConfirmed: true
+						};
+					}
+					const payload = await call("/generate", { method: "POST", body: submitBody });
 					if (!payload?.job?.id) throw new Error(t("chat.noReceipt"));
 					const job = { ...payload.job, images: [], clientSeq: seq };
 					awaitingJobs.current.delete(seq);
@@ -14565,6 +14612,11 @@ h(
 						setFilling({ ...current, busy: false });
 					}
 				},
+				/** 思考辅助跑完后，等用户确认 / 纠正提示词；返回最终提示词，取消返回 null。 */
+				askPlanConfirm: (plan) => new Promise((resolve) => {
+					planResolve.current = resolve;
+					setPlanDialog({ prompt: plan.prompt || "", summary: plan.summary || "", thinkingModel: plan.thinkingModel || "" });
+				}),
 				askName: (title, value = "") => new Promise((resolve) => {
 					promptResolve.current = resolve;
 					setPromptDialog({ title, value });
@@ -14934,6 +14986,46 @@ h(
 								)
 							);
 						})()
+					: null,
+				planDialog
+					? h(
+							WorkbenchDialog,
+							{ label: t("confirm.title"), onDismiss: () => { planResolve.current?.(null); planResolve.current = null; setPlanDialog(null); } },
+							h(
+								"div",
+								{ className: "vig-modal vig-plan", onClick: (event) => event.stopPropagation() },
+								h("span", { className: "vig-modal-title" }, t("confirm.title")),
+								h("p", { className: "vig-muted", style: { fontSize: 12, margin: "4px 0 8px" } }, t("confirm.hint")),
+								planDialog.summary ? h("div", { className: "vig-plan-summary" }, h("span", { className: "vig-muted" }, t("confirm.summary") + "："), planDialog.summary) : null,
+								h("label", { className: "vig-muted", style: { fontSize: 11.5, marginTop: 8, display: "block" } }, t("confirm.prompt")),
+								h("textarea", {
+									className: "vig-input vig-plan-text", "data-plan-prompt": "1",
+									rows: 8, value: planDialog.prompt,
+									onChange: (event) => setPlanDialog({ ...planDialog, prompt: event.target.value }),
+									onKeyDown: (event) => {
+										if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+											event.preventDefault();
+											planResolve.current?.(planDialog.prompt.trim() || null);
+											planResolve.current = null;
+											setPlanDialog(null);
+										}
+									}
+								}),
+								h(
+									"div",
+									{ style: { display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 10 } },
+									h("button", {
+										className: "vig-btn", "data-plan-cancel": "1",
+										onClick: () => { planResolve.current?.(null); planResolve.current = null; setPlanDialog(null); }
+									}, t("confirm.cancel")),
+									h("button", {
+										className: "vig-btn is-primary", "data-plan-send": "1",
+										disabled: !planDialog.prompt.trim(),
+										onClick: () => { planResolve.current?.(planDialog.prompt.trim() || null); planResolve.current = null; setPlanDialog(null); }
+									}, t("confirm.send"))
+								)
+							)
+						)
 					: null,
 				promptDialog
 					? h(

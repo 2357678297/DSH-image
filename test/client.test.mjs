@@ -3732,6 +3732,13 @@ check("不依赖宿主私有样式变量或 class", !/--dsw-/.test(css) && !/\.(
 check("复用宿主的深色模式开关", css.includes("body[data-ds-dark-theme]"));
 
 check(
+  "提交前有最后一道闸：视频 base64 不进 images、内联超大只发 URL，失败说明体量",
+  /const dropInlineVideo = \(list\) =>/.test(SOURCE) &&
+    /item\.startsWith\("data:video\/"\)\)\)/.test(SOURCE) &&
+    /bodyBytes > 8 \* 1024 \* 1024/.test(SOURCE) &&
+    /chat\.submitNetwork/.test(SOURCE)
+);
+check(
   "附件行：结果卡按回执里的参考图/视频数显示，没有才说「没有附件」",
   (() => {
     const withVideo = renderToStaticMarkup(React.createElement(ui.JobTurn, {

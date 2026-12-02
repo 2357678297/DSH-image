@@ -252,6 +252,7 @@ function writeConvSetting(id, settings) {
 			"grid.missingResult": "任务没有返回可用图片。",
 			"grid.close": "关闭宫格拆分",
 			"chat.noReceipt": "未收到任务编号", "chat.noReceiptHint": "没有收到提交回执。请先查看任务记录，避免重复生图。",
+			"chat.submitNetwork": "提交时连接中断：请求体 {size}（内联图片 {images} 张、视频 {videos} 个）。视频附件过大时先换小文件；详细原因见宿主日志。",
 			"chat.restorePrompt": "取回提示词", "chat.replaceForRecovery": "用这条提示词替换正在写的文字？参考图保持不变。", "chat.dismissRecovery": "忽略这条提示",
 			"chat.requestInfo": "本次生成",
 			"chat.directHint": "发送会直接生图，不会让对话模型改写提示词。可在 JSON 请求体中核对本次参数。",
@@ -14029,7 +14030,30 @@ h(
 							thinkingConfirmed: true
 						};
 					}
-					const payload = await call("/generate", { method: "POST", body: submitBody });
+					/* 最后一道闸：视频 base64 绝不进 images；内联体过大就退回只发 URL（宿主按 referenceUrls 取图）。 */
+					const dropInlineVideo = (list) => (Array.isArray(list) ? list.filter((item) => !(typeof item === "string" && item.startsWith("data:video/"))) : list);
+					submitBody = {
+						...submitBody,
+						...(submitBody.image && String(submitBody.image).startsWith("data:video/") ? { image: undefined } : {}),
+						...(submitBody.images ? { images: dropInlineVideo(submitBody.images) } : {})
+					};
+					let bodyBytes = (() => { try { return new Blob([JSON.stringify(submitBody)]).size; } catch { return 0; } })();
+					if (bodyBytes > 8 * 1024 * 1024 && Array.isArray(submitBody.images) && submitBody.images.length) {
+						submitBody = { ...submitBody, images: [], image: undefined };
+						bodyBytes = (() => { try { return new Blob([JSON.stringify(submitBody)]).size; } catch { return 0; } })();
+					}
+					let payload;
+					try {
+						payload = await call("/generate", { method: "POST", body: submitBody });
+					} catch (error) {
+						const message = String(error?.message ?? error);
+						if (/Failed to fetch|NetworkError|fetch failed/i.test(message)) {
+							const inlineImages = Array.isArray(submitBody.images) ? submitBody.images.filter((item) => typeof item === "string" && item.startsWith("data:")).length : 0;
+							const inlineVideos = [submitBody.image, ...(submitBody.images || [])].filter((item) => typeof item === "string" && item.startsWith("data:video/")).length;
+							throw new Error(t("chat.submitNetwork", { size: bodyBytes ? `${(bodyBytes / 1048576).toFixed(1)} MiB` : "?", images: inlineImages, videos: inlineVideos }));
+						}
+						throw error;
+					}
 					if (!payload?.job?.id) throw new Error(t("chat.noReceipt"));
 					const job = { ...payload.job, images: [], clientSeq: seq };
 					awaitingJobs.current.delete(seq);

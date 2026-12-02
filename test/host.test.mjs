@@ -320,6 +320,15 @@ await new Promise((resolve) => catalogServer.close(resolve));
     check("POST /muses/trim 需要 sharp（本机未装则跳过）", true);
   }
 
+  // 超大请求体：先按 content-length 判，回 413 body_too_large（不断连，前端不会只看到 Failed to fetch）
+  {
+    const source = fs.readFileSync(path.join(import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url)), "..", "lib", "index.js"), "utf8");
+    check(
+      "超大请求体走 413 body_too_large，并先排空请求体",
+      /content-length/.test(source) && /body_too_large/.test(source) && /request\.resume\(\)/.test(source) && /Number\(error\?\.status\) \|\| 500/.test(source)
+    );
+  }
+
   const reordered = await call("/muses/order", { method: "POST", body: { ids: [modelId] } });
   check("POST /muses/order 保存卡片顺序", reordered.status === 200 && Array.isArray(reordered.body.items));
   const noOrder = await call("/muses/order", { method: "POST", body: { ids: [] } });

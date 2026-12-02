@@ -688,6 +688,7 @@ function writeConvSetting(id, settings) {
 			"chat.jsonApplied": "已应用 JSON 覆盖",
 			"chat.jsonInvalid": "JSON 格式不对",
 			"chat.sizeRaw": "尺寸原样发送（档位 + 宽高比，不转像素）",
+			"chat.attachSent": "随请求发出：{images} 张参考图{videos}", "chat.attachVideos": " · {videos} 个视频", "chat.attachNone": "没有附件随请求发出",
 			"chat.thinking": "等待提交…",
 			"chat.emptyReply": "（对话模型没有返回内容，换个对话模型再试一次）",
 			"chat.modelSwitched": "当前模型不能生图，已自动切到 {model}",
@@ -975,6 +976,7 @@ function writeConvSetting(id, settings) {
 			"grid.waitTimeout": "Timed out. Check the job in this conversation before sending again.",
 			"grid.missingResult": "No usable image was returned.",
 			"grid.close": "Close grid editor",
+			"chat.attachSent": "Sent with request: {images} reference image(s){videos}", "chat.attachVideos": " · {videos} video(s)", "chat.attachNone": "No attachment sent with this request",
 			"chat.thinking": "Awaiting submission…",
 			"chat.noReceipt": "No job ID received", "chat.noReceiptHint": "No submission receipt. Check your history before sending again.",
 			"chat.restorePrompt": "Restore prompt", "chat.replaceForRecovery": "Replace the current text with this prompt? Reference images will not change.", "chat.dismissRecovery": "Dismiss notice",
@@ -1713,6 +1715,7 @@ body[data-ds-dark-theme] .vig-mark{background:var(--vig-accent);color:var(--vig-
 .vig-me-ref{width:72px;height:72px;border-radius:10px;object-fit:cover;display:block;
 	border:1px solid var(--vig-accent-line);background:var(--vig-surface-soft)}
 .vig-bubble{min-width:0;flex:1;display:flex;flex-direction:column;gap:8px}
+.vig-attach-line{font-size:11.5px;color:var(--vig-text-faint);margin-top:2px;overflow-wrap:anywhere}
 .vig-who{font-size:11px;color:var(--vig-text-faint);letter-spacing:.2px}
 .vig-text{white-space:pre-wrap;word-break:break-word}
 /* 结果图只做消息内的预览：单图限制尺寸，多图定宽网格；点击仍可在查看器看原图。 */
@@ -4784,6 +4787,14 @@ const PANEL_ID = "velapi-image-go";
 		 * 以前只渲染回复，翻记录时看不出「当时让它做了什么」—— 提示词是这条任务的一部分，
 		 * 不能只活在输入框里。任务的 prompt 就是发出去的那句话，所以直接用它。
 		 */
+		/** 附件到底有没有跟着发：数字直接写出来，视频与参考图分开数（渲染时算，避免 TDZ）。 */
+		function attachLineText(job) {
+			const images = Array.isArray(job?.referenceUrls) ? job.referenceUrls.length : (job?.referenceUrl ? 1 : 0);
+			const videos = Array.isArray(job?.requestVideos) ? job.requestVideos.length : 0;
+			if (!images && !videos) return t("chat.attachNone");
+			return t("chat.attachSent", { images, videos: videos ? t("chat.attachVideos", { videos }) : "" });
+		}
+
 		function JobTurn({ job, onReuseImage, onToast, onRetry, onRefresh, onPreview, onSave, onDelete, onEdit, onGrid, onCancelThinking, onAddToModel }) {
 			const pending = job.status === "queued" || job.status === "running";
 			const planning = pending && job.thinkingModel && ["pending", "running"].includes(job.thinkingStatus);
@@ -4814,6 +4825,7 @@ const PANEL_ID = "velapi-image-go";
 							"div",
 							{ className: "vig-bubble" },
 							h("div", { className: "vig-who" }, `${t("chat.assistant")} · ${t("chat.thinking")}`),
+							h("div", { className: "vig-attach-line", "data-attach-line": "1", title: attachLineText(job) }, attachLineText(job)),
 							h("div", { className: "vig-typing" }, h("span", null), h("span", null), h("span", null))
 						)
 					)
@@ -4935,6 +4947,7 @@ const PANEL_ID = "velapi-image-go";
 									`${t("chat.source")} · ${sourceLabel}${job.sessionId ? ` · ${t("chat.session")} ${String(job.sessionId).slice(0, 24)}` : ""}`
 								)
 							: null,
+						h("div", { className: "vig-attach-line", "data-attach-line": "1", title: attachLineText(job) }, attachLineText(job)),
 						pending && !planning && !job.stale
 							? h(
 									"div",
@@ -6030,10 +6043,13 @@ const PANEL_ID = "velapi-image-go";
 			const has = key => Object.hasOwn(override, key);
 			const setsRefs = has("referenceUrls") || has("referenceUrl");
 			const chosenUrls = [...(has("referenceUrl") && body.referenceUrl ? [body.referenceUrl] : []), ...(has("referenceUrls") ? urls : [])];
-			const images = has("images") ? body.images : has("image") ? (image ? [image] : []) : setsRefs ? chosenUrls : refs.map(ref => local(ref.url) ? ref.url : ref.dataUrl);
+			const isVideoRef = (ref) => /^data:video\//.test(String(ref?.dataUrl || "")) || /\.(mp4|webm|mov|avi)(\?|$)/i.test(String(ref?.url || ""));
+			const stillRefs = (refs || []).filter((ref) => !isVideoRef(ref));
+			const videoUrls = (refs || []).filter(isVideoRef).map((ref) => ref.url).filter((url) => local(url)).slice(0, 2);
+			const images = has("images") ? body.images : has("image") ? (image ? [image] : []) : setsRefs ? chosenUrls : stillRefs.map(ref => local(ref.url) ? ref.url : ref.dataUrl);
 			if (!Array.isArray(images)) return { ...rest, images }; // Host validation reports an explicit error.
-			const referenceUrls = images.filter(local);
-			return { ...rest, images, referenceUrls, referenceUrl: referenceUrls[0] || "" };
+			const referenceUrls = Array.isArray(images) ? images.filter(local) : [];
+			return { ...rest, images, referenceUrls, referenceUrl: referenceUrls[0] || "", ...(videoUrls.length ? { videos: videoUrls, video: videoUrls[0] } : {}) };
 		}
 
 		function modelOptionsFor(providers, config) {
@@ -13957,10 +13973,14 @@ h(
 						}
 						readyRefs.push(entry);
 					}
-					const urls = readyRefs.map((ref) => ref.url).filter(Boolean);
+					// 视频附件只以站内 URL 形式发送：先确保上传完，再把 base64 丢掉（否则请求体几十 MB，直接 Failed to fetch）。
+					const videoRefs = readyRefs.filter((item) => /^data:video\//.test(String(item.dataUrl || "")) || /\.(mp4|webm|mov|avi)(\?|$)/i.test(String(item.url || "")));
+					const videoUrls = videoRefs.map((item) => item.url).filter(Boolean).slice(0, 2);
+					const urls = readyRefs.filter((item) => !videoRefs.includes(item)).map((ref) => ref.url).filter(Boolean);
 					const finalBody = requestBody.thinking === true ? thinkingImageRequest(requestBody, override, readyRefs) : { ...requestBody,
 						referenceUrls: Object.hasOwn(override, "referenceUrls") ? requestBody.referenceUrls : urls,
-						referenceUrl: Object.hasOwn(override, "referenceUrl") ? requestBody.referenceUrl : urls[0] || ""
+						referenceUrl: Object.hasOwn(override, "referenceUrl") ? requestBody.referenceUrl : urls[0] || "",
+						...(videoUrls.length ? { video: videoUrls[0], videos: videoUrls } : {})
 					};
 					if (discardedConvs.current.has(requestBody.conversationId)) return;
 					/* 思考辅助 → 询问确认或纠正 → 请求内容。

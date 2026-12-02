@@ -308,6 +308,15 @@ check("注册带唯一 id", tabDef?.id === "dsh-plugin-velapi-image-go", String(
 check("priority 是档位字符串而非数字", tabDef?.priority === "extension", String(tabDef?.priority));
 check("面板席位用注册 id 当 key", mounted.slots.get("sidebar.right.pane.tab")?.options?.key === "dsh-plugin-velapi-image-go");
 check(
+  "视频附件不进 images、只按站内 URL 发送；结果卡写明随请求发出了什么",
+  /const videoRefs = readyRefs\.filter/.test(SOURCE) &&
+    /const videoUrls = videoRefs\.map\(\(item\) => item\.url\)/.test(SOURCE) &&
+    /const stillRefs = \(refs \|\| \[\]\)\.filter\(\(ref\) => !isVideoRef\(ref\)\)/.test(SOURCE) &&
+    SOURCE.includes('"data-attach-line": "1"') &&
+    /function attachLineText\(job\)/.test(SOURCE) &&
+    /const videos = Array\.isArray\(job\?\.requestVideos\)/.test(SOURCE)
+);
+check(
   "视频附件不撑破布局：缩略卡按 54px、附件编辑器用 <video> 预览而不是 canvas",
   /\.vig-ref img,\.vig-ref video\{width:100%;height:100%;object-fit:cover/.test(SOURCE) &&
     /const isVideoTarget = \/\^data:video/.test(SOURCE) &&
@@ -3108,7 +3117,7 @@ check(
     "发送前把没有本站 URL 的参考图补传留档（两张变一张的根因）",
     /发送前把「还没有本站 URL」的参考图补一份留档/.test(SOURCE) &&
       /if \(!item\.url && typeof item\.dataUrl === "string" && item\.dataUrl\.startsWith\("data:"\)\) \{[\s\S]{0,220}await uploadReference\(item,requestBody\.conversationId,referenceEpoch\)/.test(SOURCE) &&
-      /const urls = readyRefs.map\(\(ref\) => ref.url\).filter\(Boolean\)/.test(SOURCE)
+      /const urls = readyRefs\.filter\(\(item\) => !videoRefs\.includes\(item\)\)\.map\(\(ref\) => ref\.url\)\.filter\(Boolean\)/.test(SOURCE)
   );
   check(
     "✨ 浮层 UI 保留（逻辑回退：上下文管理不再参与发送流程）",

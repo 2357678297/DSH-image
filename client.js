@@ -795,6 +795,7 @@ function writeConvSetting(id, settings) {
 			"prov.contextTurns": "上下文轮数（0~12）",
 			"prov.keyHint": "留空表示沿用当前配置里的密钥",
 			"prov.models": "模型（逗号分隔）",
+			"prov.routeOverrides": "自定义路由（可选）", "prov.routeOverridesHint": "一行一条：协议=路径。中转站路径与默认不同时用它覆盖，例如 videos_generations=/video/generations",
 			"prov.thinkingModel": "思考模型（多模态）",
 			"prov.thinkingModelNone": "不使用思考辅助",
 			"prov.thinkingModelUnavailable": "当前配置不可用 · {model}",
@@ -8003,6 +8004,18 @@ const PANEL_ID = "velapi-image-go";
 								h(
 									"label",
 									{ className: "vig-field" },
+									h("span", { className: "vig-label" }, t("prov.routeOverrides")),
+									h("textarea", {
+										className: "vig-in", rows: 2, "data-provider-routes": "1",
+										placeholder: "videos_generations=/video/generations",
+										value: dialog.routeOverrides || "",
+										onChange: (event) => changeDialog({ ...dialog, routeOverrides: event.target.value })
+									}),
+									h("span", { className: "vig-muted", style: { fontSize: 11 } }, t("prov.routeOverridesHint"))
+								),
+								h(
+									"label",
+									{ className: "vig-field" },
 									h("span", { className: "vig-label" }, t("prov.thinkingModel")),
 									h("select", {
 										className: "vig-in", "data-provider-thinking-model": "1", disabled: state.imageThinking === false, value: boundValue,
@@ -8061,7 +8074,7 @@ const PANEL_ID = "velapi-image-go";
 												const { id, name, baseUrl, apiKey, note, modelsText, useRuntimeKey } = dialog;
 												const thinking = state.imageThinking !== false && thinkingOptionAvailable ? { thinkingModel: boundModel,
 													...(state.imageThinkingCrossProvider ? { thinkingProviderId: boundProviderId } : {}) } : {};
-												const saved = await actions.saveProvider({ id, name, baseUrl, apiKey: apiKey.trim(), note, useRuntimeKey: !apiKey.trim() && useRuntimeKey, models: splitFieldList(modelsText), ...thinking });
+												const saved = await actions.saveProvider({ id, name, baseUrl, apiKey: apiKey.trim(), note, useRuntimeKey: !apiKey.trim() && useRuntimeKey, models: splitFieldList(modelsText), routeOverrides: dialog.routeOverrides || "", ...thinking });
 												if (saved && rev === draftRevision.current) closeDialog();
 											})
 										},

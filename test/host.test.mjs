@@ -872,6 +872,15 @@ mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_g
     JSON.stringify({ status: job.created.status, parts: parts.map((part) => part.type) })
   );
   mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_generations" });
+  /* 自定义路由：中转站路径不同也能改 */
+  {
+    const withRoute = await saveMockProvider({ id: mockProvider.id, routeOverrides: "videos_generations=/video/custom" });
+    mockHits.length = 0;
+    await runMockJob("自定义视频路由");
+    check("自定义路由生效：打到 /v1/video/custom", mockHits.some((hit) => String(hit.url || hit.path || "").includes("/video/custom")) && withRoute?.routeOverrides === "videos_generations=/video/custom", JSON.stringify(mockHits.map((h) => h.url || h.path)));
+    await saveMockProvider({ id: mockProvider.id, routeOverrides: "" });
+  }
+
   /* 只带视频、客户端却标了 mode=edit：不能按图生图校验 */
   {
     mockHits.length = 0;

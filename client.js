@@ -5882,16 +5882,17 @@ const PANEL_ID = "velapi-image-go";
 							"aria-pressed": Boolean(state.thinkingEnabled), "aria-label": t("chat.thinkingToggle"),
 							title: state.thinkingAvailable ? `${t("chat.thinkingHelp")} · ${state.thinkingProviderName} · ${state.thinkingModel}` : state.imageThinking ? t("chat.thinkingUnavailable") : t("chat.thinkingReload"),
 							onClick: () => {
-								// 只在原地开/关；配不配思考模型是设置页的事，点这里不跳页。
-								if (state.thinkingEnabled || state.thinkingAvailable) actions.setThinking(!state.thinkingEnabled);
-								else if (state.imageThinking) {
-									// 没配思考模型就地选一个，别把人送去别的页面
-									const pool = (state.providers || []).flatMap((provider) => (provider.models || [])
-										.filter((model) => ["chat", "image"].includes(modelKindOf(model, state.providers)))
-										.map((model) => ({ providerId: provider.id, providerName: provider.name || provider.id, model })));
-									setThinkPick({ models: pool });
-								}
-								else actions.toast(t("chat.thinkingReload"), "err");
+								/* 点了先切开关：按钮立刻有反应（变亮/变暗）。
+								   打开时如果还没配思考模型，就地弹一个选择框，别只丢提示、更别跳页。 */
+								const next = !state.thinkingEnabled;
+								actions.setThinking(next);
+								if (!next) return;
+								if (state.thinkingAvailable) return;
+								const pool = (state.providers || []).flatMap((provider) => (provider.models || [])
+									.filter((model) => ["chat", "image"].includes(modelKindOf(model, state.providers)))
+									.map((model) => ({ providerId: provider.id, providerName: provider.name || provider.id, model })));
+								if (pool.length) actions.openThinkPick(pool);
+								else actions.toast(state.imageThinking ? t("chat.thinkingNoModel") : t("chat.thinkingReload"), "err");
 							}
 						}, t("chat.thinkingToggle")),
 						h(
@@ -14638,6 +14639,7 @@ h(
 					}
 				},
 				/** 就地把某个供应商的思考模型定下来，并打开「思考辅助」。 */
+				openThinkPick: (models) => setThinkPick({ models: models || [] }),
 				applyThinkingModel: async ({ providerId, model }) => {
 					try {
 						const payload = await call("/providers", { method: "POST", body: { id: providerId, thinkingModel: model } });

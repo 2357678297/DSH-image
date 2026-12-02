@@ -325,6 +325,22 @@ await new Promise((resolve) => catalogServer.close(resolve));
   const noOrder = await call("/muses/order", { method: "POST", body: { ids: [] } });
   check("POST /muses/order 空顺序拒收（400）", noOrder.status === 400 && noOrder.body?.code === "empty_order");
 
+  // 视频参考附件：mp4 容器能被识别并落到 uploads；配错协议要被拒
+  const fakeMp4 = Buffer.concat([
+    Buffer.from([0x00,0x00,0x00,0x18]), Buffer.from("ftypisom", "latin1"),
+    Buffer.from([0x00,0x00,0x02,0x00]), Buffer.from("isomiso2avc1mp41", "latin1"),
+    Buffer.alloc(64)
+  ]);
+  const videoUpload = await call("/upload", { method: "POST", body: { name: "ref.mp4", data: `data:video/mp4;base64,${fakeMp4.toString("base64")}` } });
+  const videoUrl = videoUpload.body?.item?.url;
+  check("上传视频参考：识别 mp4 容器并存到 uploads", videoUpload.status === 200 && videoUpload.body?.item?.kind === "video" && String(videoUrl||"").includes("/upload/") && String(videoUrl).endsWith(".mp4"), JSON.stringify(videoUpload.body?.item));
+  const served = await fetch(origin + videoUrl);
+  check("视频地址按 video/mp4 返回（浏览器能直接播）", served.status === 200 && String(served.headers.get("content-type") || "").includes("video/mp4"));
+  const wrongProtocol = await call("/generate", { method: "POST", body: { providerId: (await call("/providers")).body?.items?.[0]?.id || "", model: "mock-image", endpoint: "images_generations", prompt: "x", videos: [videoUrl] } });
+  check("视频参考配图片协议被拒（video_needs_video_protocol）", wrongProtocol.status === 400 && wrongProtocol.body?.code === "video_needs_video_protocol");
+  const badVideo = await call("/generate", { method: "POST", body: { providerId: (await call("/providers")).body?.items?.[0]?.id || "", model: "mock-image", endpoint: "videos_generations", prompt: "x", videos: ["https://evil.invalid/a.mp4"] } });
+  check("视频参考只收本站 upload 地址", badVideo.status === 400 && badVideo.body?.code === "bad_video_ref");
+
   const removed = await call("/muses/delete", { method: "POST", body: { id: modelId } });
   check("POST /muses/delete 删卡", removed.status === 200 && !removed.body.items.some((item) => item.id === modelId));
 }

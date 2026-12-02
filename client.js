@@ -3346,8 +3346,12 @@ const PANEL_ID = "velapi-image-go";
 		/** 预览和入队都从这里取字段；补传参考图只会补本站 URL。 */
 		function buildGenerationRequest({ prompt, config, providers, conversationId, references, isVideoEndpoint, sizeRaw }) {
 			const providerId = providerIdForModel(providers, config), endpoint = imageRequestProtocol(config.defaultEndpoint, providerId, providers);
-			const urls = references.map((ref) => ref.url).filter(Boolean);
-			const images = references.map((ref) => ref.dataUrl).filter((url) => typeof url === "string" && url.startsWith("data:")).slice(0, 4);
+			const isVideoRef = (ref) => String(ref?.dataUrl || "").startsWith("data:video/") || /\.(mp4|webm|mov|avi)(\?|$)/i.test(String(ref?.url || ""));
+			// 视频参考单独一组字段：图片那串别被视频 URL 污染。
+			const videoUrls = references.filter(isVideoRef).map((ref) => ref.url || ref.dataUrl).filter(Boolean).slice(0, 2);
+			const stillRefs = references.filter((ref) => !isVideoRef(ref));
+			const urls = stillRefs.map((ref) => ref.url).filter(Boolean);
+			const images = stillRefs.map((ref) => ref.dataUrl).filter((url) => typeof url === "string" && url.startsWith("data:")).slice(0, 4);
 			const size = isVideoEndpoint ? config.videoSize || "1280x720" : config.defaultSize;
 			return normalizeGenerationBody({
 				prompt, userText: prompt, planNote: "", conversationId,
@@ -3355,6 +3359,7 @@ const PANEL_ID = "velapi-image-go";
 				size, quality: config.defaultQuality, n: isVideoEndpoint ? 1 : config.defaultCount,
 				seconds: isVideoEndpoint ? config.videoSeconds || "4" : "", endpoint,
 				mode: references.length ? "edit" : "generate", referenceUrl: urls[0] || "", referenceUrls: urls,
+				...(videoUrls.length ? { video: videoUrls[0], videos: videoUrls, referenceVideos: videoUrls } : {}),
 				...(images.length ? { image: images[0] } : {}), images, source: "ui",
 				...(endpoint === GEMINI_NATIVE ? {...geminiSettings(config), n:1, seconds:""} : {})
 			}, sizeRaw, size, isVideoEndpoint);
@@ -5558,7 +5563,9 @@ const PANEL_ID = "velapi-image-go";
 										h("button", {type:"button",className:"vig-ref-open","data-ref-open":index,
 											"aria-label":t("attachment.open",{index:index+1,name:item.name || "reference"}),
 											title:t("attachment.open",{index:index+1,name:item.name || "reference"}),onClick:e=>actions.openAttachment(item,e.currentTarget)},
-											h("img", { src: item.dataUrl || item.url, alt: item.name || "reference" })),
+											(String(item.url || item.dataUrl || "").startsWith("data:video/") || /\.(mp4|webm|mov|avi)(\?|$)/i.test(String(item.url || "")))
+												? h("video", { src: item.url || item.dataUrl, muted: true, playsInline: true, preload: "metadata" })
+												: h("img", { src: item.dataUrl || item.url, alt: item.name || "reference" })),
 										h(
 											"button",
 											{
@@ -8104,7 +8111,7 @@ const PANEL_ID = "velapi-image-go";
 						h("input", {
 							ref: fileRef,
 							type: "file",
-							accept: "image/*",
+							accept: "image/*,video/*",
 							style: { display: "none" },
 							onChange: async (event) => {
 								const file = event.target.files?.[0];
@@ -12812,7 +12819,7 @@ h(
 				h("input", {
 					ref: fileRef,
 					type: "file",
-					accept: "image/*",
+					accept: "image/*,video/*",
 					style: { display: "none" },
 					onChange: (event) => {
 						const file = event.target.files?.[0];
@@ -15059,7 +15066,7 @@ h(
 				h("input", {
 					ref: fileRef,
 					type: "file",
-					accept: "image/*",
+					accept: "image/*,video/*",
 					style: { display: "none" },
 					onChange: async (event) => {
 						const file = event.target.files?.[0];

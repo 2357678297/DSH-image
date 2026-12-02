@@ -343,6 +343,18 @@ await new Promise((resolve) => catalogServer.close(resolve));
   {
     const list = await call("/skills");
     check("GET /skills 列出目录与条目", list.status === 200 && typeof list.body?.dir === "string" && Array.isArray(list.body?.items), JSON.stringify({ dir: list.body?.dir, n: list.body?.items?.length }));
+    // 描述里的占位乱码要清掉（[???]、[DOCUMENTATION ONLY] 这些）
+    {
+      const dir = list.body.dir;
+      const probe = path.join(dir, "zz-desc-probe");
+      fs.mkdirSync(probe, { recursive: true });
+      fs.writeFileSync(path.join(probe, "SKILL.md"), "---\nname: zz-desc-probe\ndescription: \"[DOCUMENTATION ONLY] [仅文档] [?] 正常描述在这里\"\n---\n\n# probe\n", "utf8");
+      const after = await call("/skills");
+      const item = (after.body?.items || []).find((row) => row.name === "zz-desc-probe");
+      check("技能描述清掉 [???]/[DOCUMENTATION ONLY] 这类占位", item?.description === "正常描述在这里", JSON.stringify(item?.description));
+      fs.rmSync(probe, { recursive: true, force: true });
+    }
+
     const badUrl = await call("/skills/install", { method: "POST", body: { url: "https://example.com/x/y" } });
     check("POST /skills/install 只收 GitHub/GitLab/Gitee", badUrl.status === 400 && badUrl.body?.code === "bad_skill_url");
     const missing = await call("/skills/remove", { method: "POST", body: { name: "no-such-skill" } });

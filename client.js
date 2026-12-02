@@ -14090,9 +14090,11 @@ h(
 				// 入队即清空输入框：连点不会重复发送同一句（prompt 已经捕获进队列）
 				setDraft("");
 				const seq = ++sendSeqRef.current;
+				const pendingVideos = Array.isArray(body.videos) ? body.videos : [];
 				const placeholder = {
 					id: `pending_${seq}`, kind: "pending", status: "queued", prompt: rawPrompt, userText: rawPrompt,
-					images: [], referenceUrls: body.referenceUrls, conversationId: body.conversationId,
+					images: [], referenceUrls: body.referenceUrls, ...(pendingVideos.length ? { requestVideos: pendingVideos } : {}),
+					conversationId: body.conversationId,
 					clientSeq: seq, createdAt: new Date().toISOString()
 				};
 				awaitingJobs.current.set(seq, placeholder);
@@ -15896,6 +15898,7 @@ h(
 		// 不需要起 dsh 就能看设计效果。宿主加载时不会碰这个字段。
 		exports.__internals = {
 			Workbench,
+			JobTurn,
 			// 停靠面板的「露哪张脸」判定与落点本身：测试直接拿它验
 			// 「侧栏 tab 挂着但被藏起来时，入口胶囊必须在」。
 			dockFace,

@@ -3730,5 +3730,19 @@ check(
 check("不依赖宿主私有样式变量或 class", !/--dsw-/.test(css) && !/\.(?:ds|dsw)-[a-z]/.test(css));
 check("复用宿主的深色模式开关", css.includes("body[data-ds-dark-theme]"));
 
+check(
+  "附件行：结果卡按回执里的参考图/视频数显示，没有才说「没有附件」",
+  (() => {
+    const withVideo = renderToStaticMarkup(React.createElement(ui.JobTurn, {
+      job: { id: "j1", status: "succeeded", prompt: "x", model: "m", size: "1024x1024", images: [], referenceUrls: ["/api/velapi-image-go/upload/a.png"], requestVideos: ["/api/velapi-image-go/upload/v.mp4"] },
+      onReuseImage: () => {}, onToast: () => {}, onRetry: () => {}, onRefresh: () => {}
+    }));
+    const none = renderToStaticMarkup(React.createElement(ui.JobTurn, {
+      job: { id: "j2", status: "succeeded", prompt: "x", model: "m", size: "1024x1024", images: [] },
+      onReuseImage: () => {}, onToast: () => {}, onRetry: () => {}, onRefresh: () => {}
+    }));
+    return /随请求发出：1 张参考图 · 1 个视频/.test(withVideo) && /没有附件随请求发出/.test(none);
+  })()
+);
 console.log(failures === 0 ? "\n全部通过" : `\n${failures} 项失败`);
 process.exitCode = failures ? 1 : 0;

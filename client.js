@@ -3392,7 +3392,8 @@ const PANEL_ID = "velapi-image-go";
 				model: config.defaultModel, providerId,
 				size, quality: config.defaultQuality, n: isVideoEndpoint ? 1 : config.defaultCount,
 				seconds: isVideoEndpoint ? config.videoSeconds || "4" : "", endpoint,
-				mode: references.length ? "edit" : "generate", referenceUrl: urls[0] || "", referenceUrls: urls,
+				// 只有视频参考时不算图生图：编辑链要图片字节，没有就会报「图生图需要至少一张可解码的参考图」。
+				mode: urls.length ? "edit" : "generate", referenceUrl: urls[0] || "", referenceUrls: urls,
 				...(videoUrls.length ? { video: videoUrls[0], videos: videoUrls, referenceVideos: videoUrls } : {}),
 				...(images.length ? { image: images[0] } : {}), images, source: "ui",
 				...(endpoint === GEMINI_NATIVE ? {...geminiSettings(config), n:1, seconds:""} : {})

@@ -872,6 +872,16 @@ mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_g
     JSON.stringify({ status: job.created.status, parts: parts.map((part) => part.type) })
   );
   mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_generations" });
+  /* 只带视频、客户端却标了 mode=edit：不能按图生图校验 */
+  {
+    mockHits.length = 0;
+    const onlyVideo = await runMockJob("只有视频的编辑模式", { videos: [refUrl], mode: "edit", endpoint: "videos_generations" });
+    check(
+      "只带视频时报 mode=edit 也不会要求图片字节",
+      onlyVideo.created.status === 200 && /没有收到提交回执/.test(String(onlyVideo.job?.error || "")) === false,
+      JSON.stringify({ status: onlyVideo.created.status, body: onlyVideo.created.body, error: onlyVideo.job?.error, code: onlyVideo.job?.errorCode })
+    );
+  }
 }
 
 function withVideoOk(job, sent, polls) {

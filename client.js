@@ -1762,7 +1762,7 @@ body[data-ds-dark-theme] .vig-mark{background:var(--vig-accent);color:var(--vig-
 .vig-conv-tab:focus-visible{outline:2px solid var(--vig-text);outline-offset:-2px}
 /* 信息卡快捷选择：一级浮层列卡片，点一张直接插进输入框；二级「管理」才跳信息管理页 */
 .vig-note-pick{position:relative;display:inline-flex}
-.vig-note-pop{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;width:min(300px,78vw);max-height:320px;overflow:auto;
+.vig-note-pop{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;width:min(300px,78vw);min-width:min(260px,72vw);max-width:min(320px,80vw);max-height:320px;overflow:auto;
 	display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--vig-surface);border:1px solid var(--vig-line);
 	border-radius:12px;box-shadow:var(--vig-shadow)}
 .vig-note-pop-head{display:flex;align-items:center;gap:6px;padding:4px 6px 7px;border-bottom:1px solid var(--vig-line);
@@ -2950,7 +2950,7 @@ body[data-ds-dark-theme] .vig-bottom-jump{background:rgba(26,26,28,.94);border-c
 .vig-root[data-compact="0"] .vig-side:not(.is-collapsed){width:clamp(152px,22%,268px)}
 .vig-tools{flex-wrap:wrap}
 .vig-tools-pop .vig-note-pick{position:static}
-.vig-note-pop{max-width:100%}
+.vig-tools-pop .vig-note-pop{max-width:100%}
 .vig-ps-host{container:vig-editor / inline-size}
 .vig-ps-host .vig-ps-stage{min-height:clamp(180px,calc(var(--vig-host-height,100vh)*.56),720px)}
 .vig-ps-params.vig-ps-float{top:clamp(0px,var(--vig-float-y),max(0px,100% - 100px));right:auto;left:clamp(0px,var(--vig-float-x),max(0px,100% - var(--vig-float-w)));max-height:calc(100% - clamp(0px,var(--vig-float-y),max(0px,100% - 100px)))}
@@ -3079,6 +3079,7 @@ body[data-ds-dark-theme] .vig-bottom-jump{background:rgba(26,26,28,.94);border-c
 			chat: "M2.6 3.4h10.8v7.2H7.4L4.3 13v-2.4H2.6z",
 			image: "M2.4 3.2h11.2v9.6H2.4zM2.4 10l3.2-3 2.6 2.4 2.4-2.2 3 2.8",
 			note: "M4 2.4h8v11.2H4zM6 5.4h4M6 8h4M6 10.6h2.6",
+			sticky: "M3.4 3.2h9.2v7.1l-2.6 2.9H3.4zM12.2 10.3h-2.4v2.6M5.8 6h4.4M5.8 8.3h3",
 			provider: "M8 2.6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM3.2 13.4c0-2.4 2.1-3.8 4.8-3.8s4.8 1.4 4.8 3.8",
 			plus: "M8 3.6v8.8M3.6 8h8.8",
 			upload: "M8 11.4V4.2M5 7.2L8 4.2l3 3M3 12.6h10",
@@ -5733,7 +5734,7 @@ const PANEL_ID = "velapi-image-go";
 									"aria-expanded": noteOpen ? "true" : "false",
 									onClick: () => setNoteOpen((value) => !value)
 								},
-								h(Icon, { name: "note" })
+								h(Icon, { name: "sticky" })
 							),
 							noteOpen
 								? h(

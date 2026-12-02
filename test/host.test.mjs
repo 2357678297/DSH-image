@@ -382,6 +382,35 @@ await new Promise((resolve) => catalogServer.close(resolve));
   const badVideo = await call("/generate", { method: "POST", body: { providerId: (await call("/providers")).body?.items?.[0]?.id || "", model: "mock-image", endpoint: "videos_generations", prompt: "x", videos: ["https://evil.invalid/a.mp4"] } });
   check("视频参考只收本站 upload 地址", badVideo.status === 400 && badVideo.body?.code === "bad_video_ref");
 
+  // 中转站「无可用渠道」要给出可执行提示，而不是只摆原始报错
+  {
+    const mock = http.createServer((request, response) => {
+      request.resume();
+      request.on("end", () => {
+        response.writeHead(503, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: { code: "model_not_found", message: "分组 seedance 系 下模型 seedance-2.5-ch6 无可用渠道（distributor）", type: "new_api_error" } }));
+      });
+    });
+    await new Promise((resolve) => mock.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${mock.address().port}/v1`;
+    const saved = await call("/providers", { method: "POST", body: { name: "无渠道", baseUrl: base, apiKey: "sk-mock", models: ["seedance-2.5-ch6"], endpoint: "volc_seedance" } });
+    const providerId = saved.body?.item?.id;
+    const created = await call("/generate", { method: "POST", body: { providerId, model: "seedance-2.5-ch6", endpoint: "videos_generations", prompt: "无渠道探测" } });
+    let job = null;
+    for (let i = 0; i < 100; i += 1) {
+      job = (await call(`/job?id=${encodeURIComponent(created.body?.job?.id || "")}`)).body?.job ?? job;
+      if (job && !["queued", "running"].includes(job.status)) break;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    }
+    check(
+      "无可用渠道时给出落地建议（换模型或找站长开通）",
+      job?.status === "failed" && /没有可用渠道/.test(String(job?.errorDetail?.hint || "")),
+      JSON.stringify({ status: job?.status, hint: job?.errorDetail?.hint })
+    );
+    if (providerId) await call("/providers/delete", { method: "POST", body: { id: providerId } });
+    await new Promise((resolve) => mock.close(resolve));
+  }
+
   const removed = await call("/muses/delete", { method: "POST", body: { id: modelId } });
   check("POST /muses/delete 删卡", removed.status === 200 && !removed.body.items.some((item) => item.id === modelId));
 }

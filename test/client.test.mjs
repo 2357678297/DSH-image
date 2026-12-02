@@ -308,6 +308,12 @@ check("注册带唯一 id", tabDef?.id === "dsh-plugin-velapi-image-go", String(
 check("priority 是档位字符串而非数字", tabDef?.priority === "extension", String(tabDef?.priority));
 check("面板席位用注册 id 当 key", mounted.slots.get("sidebar.right.pane.tab")?.options?.key === "dsh-plugin-velapi-image-go");
 check(
+  "输入区不带选中外框；未配思考模型时不显示配置行",
+  /\.vig-composer:focus-within\{border-color:var\(--vig-line\);box-shadow:none\}/.test(SOURCE) &&
+    !/chat\.thinkingConfigure/.test(SOURCE) &&
+    !/vig-btn is-ghost is-sm", onClick: \(\) => actions\.setView\("providers"\)/.test(SOURCE)
+);
+check(
   "视频附件不进 images、只按站内 URL 发送；结果卡写明随请求发出了什么",
   /const videoRefs = readyRefs\.filter/.test(SOURCE) &&
     /const videoUrls = videoRefs\.map\(\(item\) => item\.url\)/.test(SOURCE) &&

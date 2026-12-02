@@ -552,7 +552,6 @@ function writeConvSetting(id, settings) {
 			"chat.thinkingHelp": "使用所选思考模型整理提示词，再交给当前生图模型。",
 			"chat.thinkingUnavailable": "请在当前生图供应商的设置中选择可用的思考模型",
 			"chat.thinkingReload": "当前宿主不支持思考辅助；更新后请手动重启 DSH，或关闭思考后直接生成。",
-			"chat.thinkingConfigure": "配置模型",
 			"chat.thinkingRetryReferences": "原任务有未留档的参考图或蒙版，不能原样重试。请编辑这条消息，重新添加原图后生成。",
 			"chat.thinkingReady": "{provider} · {model} 将接收本会话相关前文和参考图，整理提示词后交给生图模型。",
 			"chat.thinkingRewrite": "思考辅助提示词",
@@ -1212,7 +1211,6 @@ function writeConvSetting(id, settings) {
 			"chat.thinkingHelp": "The selected thinking model refines the prompt before the image model generates.",
 			"chat.thinkingUnavailable": "The selected image provider has no available multimodal thinking model",
 			"chat.thinkingReload": "The host does not support thinking assistance yet. Restart DSH after updating, or turn thinking off to generate directly.",
-			"chat.thinkingConfigure": "Configure model",
 			"chat.thinkingRetryReferences": "The original references or mask were not archived. Edit the message and reattach them before generating again.",
 			"chat.thinkingReady": "{provider} · {model} receives relevant conversation context and references, then sends the refined prompt to the image model.",
 			"chat.thinkingRewrite": "Thinking-assisted prompt",
@@ -2459,7 +2457,7 @@ body[data-ds-dark-theme] .vig-btn.is-primary:hover{background:#fff;border-color:
 /* --- 输入区：18px 方肩，focus 墨色环 --- */
 .vig-composer{border:1px solid var(--vig-line);border-radius:var(--vig-r-card);background:var(--vig-surface);
 	box-shadow:none;transition:border-color var(--vig-dur) var(--vig-ease),box-shadow var(--vig-dur) var(--vig-ease)}
-.vig-composer:focus-within{border-color:var(--vig-accent);box-shadow:0 0 0 3px var(--vig-ring)}
+.vig-composer:focus-within{border-color:var(--vig-line);box-shadow:none}
 .vig-input{font-size:13.5px;line-height:1.65}
 .vig-send{width:34px;height:34px;border-radius:var(--vig-r-pill);background:var(--vig-accent);color:var(--vig-surface);
 	box-shadow:none;transition:background-color var(--vig-dur) var(--vig-ease),opacity var(--vig-dur) var(--vig-ease)}
@@ -5630,9 +5628,9 @@ const PANEL_ID = "velapi-image-go";
 							)
 						: null,
 					unavailable ? h("div", {className:"vig-muted", role:"status", "data-gemini-unavailable":"1"}, t("chat.geminiReload")) : null,
-					state.thinkingEnabled ? h("div", { className: "vig-think-note", role: "status", "data-thinking-note": "1" },
-						state.thinkingAvailable ? t("chat.thinkingReady", { provider: state.thinkingProviderName, model: state.thinkingModel }) : t(state.imageThinking ? "chat.thinkingUnavailable" : "chat.thinkingReload"),
-						state.imageThinking && !state.thinkingAvailable ? h("button", { type: "button", className: "vig-btn is-ghost is-sm", onClick: () => actions.setView("providers") }, t("chat.thinkingConfigure")) : null
+					/* 只在思考真的就绪时显示一行模型信息；没配好就不占位、不提示配置（点按钮会就地选模型）。 */
+					state.thinkingEnabled && state.thinkingAvailable ? h("div", { className: "vig-think-note", role: "status", "data-thinking-note": "1" },
+						t("chat.thinkingReady", { provider: state.thinkingProviderName, model: state.thinkingModel })
 					) : null,
 					h("textarea", {
 						ref: inputRef,

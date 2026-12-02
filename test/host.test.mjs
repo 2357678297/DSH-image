@@ -329,6 +329,16 @@ await new Promise((resolve) => catalogServer.close(resolve));
     );
   }
 
+  // Skill 管理：列目录 / 拒非法地址 / 拒缺失的 Skill
+  {
+    const list = await call("/skills");
+    check("GET /skills 列出目录与条目", list.status === 200 && typeof list.body?.dir === "string" && Array.isArray(list.body?.items), JSON.stringify({ dir: list.body?.dir, n: list.body?.items?.length }));
+    const badUrl = await call("/skills/install", { method: "POST", body: { url: "https://example.com/x/y" } });
+    check("POST /skills/install 只收 GitHub/GitLab/Gitee", badUrl.status === 400 && badUrl.body?.code === "bad_skill_url");
+    const missing = await call("/skills/remove", { method: "POST", body: { name: "no-such-skill" } });
+    check("POST /skills/remove 缺失时 404", missing.status === 404 && missing.body?.code === "skill_missing");
+  }
+
   const reordered = await call("/muses/order", { method: "POST", body: { ids: [modelId] } });
   check("POST /muses/order 保存卡片顺序", reordered.status === 200 && Array.isArray(reordered.body.items));
   const noOrder = await call("/muses/order", { method: "POST", body: { ids: [] } });

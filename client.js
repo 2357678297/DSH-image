@@ -264,9 +264,12 @@ function writeConvSetting(id, settings) {
 			"nav.chat": "对话生图",
 			"nav.library": "图片管理",
 			"nav.notes": "信息管理",
-			"nav.providers": "供应商管理",
+			"nav.providers": "供应商管理", "nav.skills": "Skill 管理",
 			"nav.ps": "图片处理",
 			"nav.models": "模特素材",
+			"skill.title": "Skill 管理", "skill.hint": "列在 ~/.dsh/skills 下的技能；可从 GitHub 仓库一键安装（读 SKILL.md）。",
+			"skill.install": "安装", "skill.url": "仓库地址（https://github.com/owner/repo）", "skill.empty": "还没有安装任何 Skill",
+			"skill.remove": "删除", "skill.installed": "已安装 {name}", "skill.removed": "已删除 {name}", "skill.dir": "目录",
 			"muse.title": "模特素材",
 			"museFill.title": "选图填充", "museFill.hint": "多选图库里的图，按选中顺序填进格子", "museFill.start": "从哪一格开始", "museFill.trim": "填完顺带裁白边", "museFill.run": "填入", "museFill.chosen": "已选 {n} 张", "museFill.done": "已填入 {n} 格",
 			"muse.splitModel": "目标模特", "muse.splitGrid": "切几行几列", "muse.splitTrim": "填完顺带裁白边",
@@ -993,9 +996,12 @@ function writeConvSetting(id, settings) {
 			"nav.chat": "Chat",
 			"nav.library": "Library",
 			"nav.notes": "Notes",
-			"nav.providers": "Providers",
+			"nav.providers": "Providers", "nav.skills": "Skills",
 			"nav.ps": "Image tools",
 			"nav.models": "Muse assets",
+			"skill.title": "Skills", "skill.hint": "Skills under ~/.dsh/skills; install from a GitHub repo (reads SKILL.md).",
+			"skill.install": "Install", "skill.url": "Repo URL (https://github.com/owner/repo)", "skill.empty": "No skill installed yet",
+			"skill.remove": "Remove", "skill.installed": "Installed {name}", "skill.removed": "Removed {name}", "skill.dir": "Folder",
 			"muse.title": "Muse assets",
 			"museFill.title": "Fill from library", "museFill.hint": "Pick several images; they fill the slots in selection order", "museFill.start": "Start at", "museFill.trim": "Trim after filling", "museFill.run": "Fill", "museFill.chosen": "{n} selected", "museFill.done": "Filled {n} slots",
 			"muse.splitModel": "Target muse", "muse.splitGrid": "Rows × columns", "muse.splitTrim": "Trim each tile after filling",
@@ -7472,6 +7478,40 @@ const PANEL_ID = "velapi-image-go";
 			);
 		}
 
+		function SkillsView({ state, actions }) {
+			const items = state.skills || [];
+			useEffect(() => { void actions.loadSkills(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+			return h(
+				"div",
+				{ className: "vig-main" },
+				h("div", { className: "vig-toolbar" },
+					h(Icon, { name: "sticky" }),
+					h("span", { className: "vig-item-title" }, t("skill.title")),
+					h("div", { className: "vig-spacer" }),
+					state.skillDir ? h("span", { className: "vig-muted", title: state.skillDir }, `${t("skill.dir")}：${state.skillDir}`) : null
+				),
+				h("div", { className: "vig-skill-install" },
+					h("input", {
+						className: "vig-input", "data-skill-url": "1", placeholder: t("skill.url"), value: state.skillUrl || "",
+						onChange: (event) => actions.setSkillUrl(event.target.value),
+						onKeyDown: (event) => { if (event.key === "Enter") void actions.installSkill(); }
+					}),
+					h("button", { className: "vig-btn is-primary", "data-skill-install": "1", disabled: state.skillBusy, onClick: () => void actions.installSkill() }, state.skillBusy ? t("common.loading") : t("skill.install"))
+				),
+				h("p", { className: "vig-muted", style: { fontSize: 12, margin: "0 12px 8px" } }, t("skill.hint")),
+				items.length === 0
+					? h("div", { className: "vig-muted", style: { padding: "8px 14px" } }, t("skill.empty"))
+					: h("div", { className: "vig-skill-list" }, items.map((item) => h("div", { className: "vig-skill-item", key: item.name, "data-skill": item.name },
+						h("div", { className: "vig-skill-name" },
+							h("span", null, item.name),
+							item.hasSkillFile ? null : h("span", { className: "vig-tag" }, "no SKILL.md")),
+						item.description ? h("div", { className: "vig-skill-desc" }, item.description) : null,
+						h("div", { className: "vig-skill-acts" },
+							h("button", { className: "vig-mini is-danger", "data-skill-remove": item.name, onClick: () => void actions.removeSkill(item.name) }, t("skill.remove")))
+					)))
+			);
+		}
+
 		function NotesView({ state, actions }) {
 			const [editing, setEditing] = useState(null);
 			const saving = useSubmitLock();
@@ -13408,6 +13448,11 @@ h(
 			};
 			const [notes, setNotes] = useState([]);
 			/* 模特素材：一卡一模特，卡内固定十格。 */
+			/* Skill 管理 */
+			const [skills, setSkills] = useState([]);
+			const [skillDir, setSkillDir] = useState("");
+			const [skillUrl, setSkillUrl] = useState("");
+			const [skillBusy, setSkillBusy] = useState(false);
 			const [models, setModels] = useState([]);
 			/* 从结果卡「加入模特」带过来的图：{ assetId, name, url } */
 			const [modelTarget, setModelTarget] = useState(null);
@@ -14705,6 +14750,42 @@ h(
 					}
 				},
 				/** 就地把某个供应商的思考模型定下来，并打开「思考辅助」。 */
+				loadSkills: async () => {
+					try {
+						const payload = await call("/skills");
+						setSkills(payload.items || []);
+						setSkillDir(payload.dir || "");
+					} catch (error) {
+						toast(isMissingRoute(error) ? t("common.restartNeed") : String(error?.message ?? error), "err");
+					}
+				},
+				installSkill: async () => {
+					const url = skillUrl.trim();
+					if (!url || skillBusy) return;
+					setSkillBusy(true);
+					try {
+						const payload = await call("/skills/install", { method: "POST", body: { url } });
+						toast(t("skill.installed", { name: payload?.name || "" }));
+						setSkillUrl("");
+						const list = await call("/skills");
+						setSkills(list.items || []);
+						setSkillDir(list.dir || "");
+					} catch (error) {
+						toast(isMissingRoute(error) ? t("common.restartNeed") : String(error?.message ?? error), "err");
+					} finally {
+						setSkillBusy(false);
+					}
+				},
+				removeSkill: async (name) => {
+					try {
+						await call("/skills/remove", { method: "POST", body: { name } });
+						toast(t("skill.removed", { name }));
+						const list = await call("/skills");
+						setSkills(list.items || []);
+					} catch (error) {
+						toast(String(error?.message ?? error), "err");
+					}
+				},
 				openThinkPick: (models) => setThinkPick({ models: models || [] }),
 				applyThinkingModel: async ({ providerId, model }) => {
 					try {
@@ -15010,7 +15091,8 @@ h(
 				{ id: "notes", icon: "note", label: t("nav.notes") },
 				{ id: "ps", icon: "crop", label: t("nav.ps") },
 				{ id: "models", icon: "user", label: t("nav.models") },
-				{ id: "providers", icon: "provider", label: t("nav.providers") }
+				{ id: "providers", icon: "provider", label: t("nav.providers") },
+				{ id: "skills", icon: "sticky", label: t("nav.skills") }
 			];
 
 			const main =
@@ -15024,7 +15106,9 @@ h(
 								? h(PsView, { state, actions, initialUrl: psImage, onConsumeInitialUrl: actions.clearPsImage })
 								: view === "models"
 								? h(ModelsView, { state, actions })
-								: h(ProvidersView, { state, actions });
+								: view === "skills"
+									? h(SkillsView, { state, actions })
+									: h(ProvidersView, { state, actions });
 
 			return h(FeedbackContext?.Provider || react.Fragment, FeedbackContext ? {value:toasts} : null, h(
 				"div",
@@ -15929,6 +16013,7 @@ h(
 		// 不需要起 dsh 就能看设计效果。宿主加载时不会碰这个字段。
 		exports.__internals = {
 			Workbench,
+			SkillsView,
 			JobTurn,
 			// 停靠面板的「露哪张脸」判定与落点本身：测试直接拿它验
 			// 「侧栏 tab 挂着但被藏起来时，入口胶囊必须在」。

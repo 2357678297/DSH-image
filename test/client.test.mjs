@@ -308,6 +308,16 @@ check("注册带唯一 id", tabDef?.id === "dsh-plugin-velapi-image-go", String(
 check("priority 是档位字符串而非数字", tabDef?.priority === "extension", String(tabDef?.priority));
 check("面板席位用注册 id 当 key", mounted.slots.get("sidebar.right.pane.tab")?.options?.key === "dsh-plugin-velapi-image-go");
 check(
+  "点「思考辅助」只切开关，不跳转到供应商页",
+  (() => {
+    const i = SOURCE.indexOf('"data-image-thinking": "1"');
+    const seg = SOURCE.slice(i, i + 900);
+    return seg.includes('actions.setThinking(!state.thinkingEnabled)') &&
+      !seg.includes('setView("providers")') &&
+      /toast\(t\("chat\.thinking(Unavailable|Reload)"\)/.test(seg);
+  })()
+);
+check(
   "思考辅助之后有「确认或纠正」一步：dryRun 拿提示词 → 弹层 → 确认才发请求",
   /dryRun: true/.test(SOURCE) &&
     SOURCE.includes('"data-plan-prompt": "1"') &&

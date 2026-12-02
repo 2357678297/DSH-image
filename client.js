@@ -5866,8 +5866,9 @@ const PANEL_ID = "velapi-image-go";
 							"aria-pressed": Boolean(state.thinkingEnabled), "aria-label": t("chat.thinkingToggle"),
 							title: state.thinkingAvailable ? `${t("chat.thinkingHelp")} · ${state.thinkingProviderName} · ${state.thinkingModel}` : state.imageThinking ? t("chat.thinkingUnavailable") : t("chat.thinkingReload"),
 							onClick: () => {
+								// 只在原地开/关；配不配思考模型是设置页的事，点这里不跳页。
 								if (state.thinkingEnabled || state.thinkingAvailable) actions.setThinking(!state.thinkingEnabled);
-								else if (state.imageThinking) actions.setView("providers");
+								else if (state.imageThinking) actions.toast(t("chat.thinkingUnavailable"), "err");
 								else actions.toast(t("chat.thinkingReload"), "err");
 							}
 						}, t("chat.thinkingToggle")),

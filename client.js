@@ -266,6 +266,10 @@ function writeConvSetting(id, settings) {
 			"nav.chat": "对话生图",
 			"nav.library": "图片管理",
 			"nav.notes": "信息管理",
+			"pose.library": "动作姿势库", "pose.libraryNsfw": "18+ 动作库", "pose.scopeSfw": "标准库", "pose.scopeNsfw": "18+ 专区",
+			"pose.searchLong": "搜索姿势名称、编号（如 P001）、分类或 ID…", "pose.allCategories": "全部动作分类", "pose.allAngles": "全部角度", "pose.reset": "重置",
+			"pose.openOrig": "看原图", "pose.addRef": "加入配方", "pose.addedRef": "已把 {code} 加入参考图",
+			"pose.gateTitle": "18+ 内容确认", "pose.gateBody": "接下来的页面包含成人向姿势参考，仅限年满 18 岁的使用者查看。确认后可在标准库与 18+ 专区之间切换。", "pose.gateOk": "我已满 18 岁",
 			"pose.title": "动作库", "pose.search": "搜索名称 / 编号 / 分类", "pose.system": "体系", "pose.category": "分类", "pose.angle": "角度",
 			"pose.all": "全部", "pose.empty": "还没有本地动作库：把 poses.json 与 thumbs 放到素材目录的 poses 下", "pose.noMatch": "没有匹配的动作", "pose.more": "加载更多",
 			"nav.providers": "供应商管理", "nav.skills": "Skill 管理", "nav.poses": "动作库管理",
@@ -1004,6 +1008,10 @@ function writeConvSetting(id, settings) {
 			"nav.chat": "Chat",
 			"nav.library": "Library",
 			"nav.notes": "Notes",
+			"pose.library": "Pose library", "pose.libraryNsfw": "18+ pose library", "pose.scopeSfw": "Standard", "pose.scopeNsfw": "18+",
+			"pose.searchLong": "Search name, code (P001), category or ID…", "pose.allCategories": "All categories", "pose.allAngles": "All angles", "pose.reset": "Reset",
+			"pose.openOrig": "Open original", "pose.addRef": "Add to recipe", "pose.addedRef": "Added {code} as reference",
+			"pose.gateTitle": "18+ confirmation", "pose.gateBody": "The next view contains adult pose references and is limited to users aged 18+. You can switch between the standard library and the 18+ area afterwards.", "pose.gateOk": "I am 18 or older",
 			"pose.title": "Pose library", "pose.search": "Search name / code / category", "pose.system": "Set", "pose.category": "Category", "pose.angle": "Angle",
 			"pose.all": "All", "pose.empty": "No local pose library yet — put poses.json and thumbs under <state>/poses", "pose.noMatch": "No matching pose", "pose.more": "Load more",
 			"nav.providers": "Providers", "nav.skills": "Skills", "nav.poses": "Pose library",
@@ -2808,6 +2816,33 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-video-bar-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--vig-accent),var(--vig-accent-line));transition:width .45s ease;background-size:200% 100%;animation:vig-video-flow 1.6s linear infinite}
 @keyframes vig-video-flow{0%{background-position:0 0}100%{background-position:200% 0}}
 .vig-video-loading-foot{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--vig-text-muted)}
+.vig-pose-head{display:flex;align-items:center;gap:10px;padding:10px 12px 6px}
+.vig-pose-title{font-size:18px;font-weight:700;margin:0}
+.vig-pose-head-acts{margin-left:auto;display:flex;gap:6px}
+.vig-pose-tab{font:inherit;font-size:12px;padding:4px 10px;border-radius:8px;border:1px solid var(--vig-line);background:var(--vig-surface);color:var(--vig-text-muted);cursor:pointer}
+.vig-pose-tab.is-on{background:var(--vig-text);color:var(--vig-surface);border-color:var(--vig-text)}
+.vig-pose-systems{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+.vig-pose-sys{font:inherit;font-size:12px;padding:5px 12px;border-radius:999px;border:1px solid var(--vig-line);background:var(--vig-surface);color:var(--vig-text-muted);cursor:pointer}
+.vig-pose-sys.is-on{background:var(--vig-text);color:var(--vig-surface);border-color:var(--vig-text)}
+.vig-pose-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 12px 10px}
+.vig-pose-angles{display:flex;gap:4px;flex-wrap:wrap}
+.vig-pose-angle{font:inherit;font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--vig-line);background:var(--vig-surface);color:var(--vig-text-muted);cursor:pointer}
+.vig-pose-angle.is-on{background:var(--vig-accent);border-color:var(--vig-accent);color:var(--vig-surface)}
+.vig-pose-reset{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--vig-line);background:var(--vig-surface);color:var(--vig-text-muted);cursor:pointer}
+.vig-pose-shot{position:relative;aspect-ratio:3/4;background:var(--vig-surface-sunken);overflow:hidden}
+.vig-pose-open{display:block;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
+.vig-pose-open img{width:100%;height:100%;object-fit:cover;display:block}
+.vig-pose-code{position:absolute;left:6px;top:6px;z-index:1;padding:1px 6px;border-radius:6px;background:rgba(11,11,12,.72);color:#fff;font-size:10.5px;font-weight:600;letter-spacing:.3px}
+.vig-pose-angle-tag{position:absolute;right:6px;top:6px;z-index:1;font-size:10.5px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.vig-pose-add{position:absolute;left:6px;bottom:6px;z-index:1;display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border:0;border-radius:999px;background:rgba(11,11,12,.74);color:#fff;font-size:10.5px;cursor:pointer}
+.vig-pose-add:hover{background:var(--vig-accent)}
+.vig-pose-line{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--vig-text-faint);padding:0 7px}
+.vig-pose-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:4px 7px 7px}
+.vig-pose-mini{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px;border:1px solid transparent;border-radius:6px;background:var(--vig-surface-sunken);cursor:pointer;overflow:hidden}
+.vig-pose-mini img{width:100%;height:34px;object-fit:cover;border-radius:3px;display:block}
+.vig-pose-mini span{font-size:9px;color:var(--vig-text-faint);line-height:1.2}
+.vig-pose-mini.is-on{border-color:var(--vig-accent);background:var(--vig-accent-soft)}
+.vig-pose-mini.is-empty{opacity:.35;cursor:default}
 .vig-pose-main{gap:0}
 .vig-pose-search{max-width:260px;height:28px;flex:none}
 .vig-pose-body{display:flex;gap:10px;padding:0 12px 14px;min-height:0;flex:1;overflow:hidden}
@@ -2817,7 +2852,7 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-pose-chip{font:inherit;font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--vig-line);background:var(--vig-surface);color:var(--vig-text-muted);cursor:pointer;white-space:nowrap}
 .vig-pose-chip:hover{border-color:var(--vig-accent-line);color:var(--vig-text)}
 .vig-pose-chip.is-on{background:var(--vig-accent);border-color:var(--vig-accent);color:var(--vig-surface)}
-.vig-pose-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;overflow:auto;align-content:start;flex:1;padding-right:4px}
+.vig-pose-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;overflow:auto;align-content:start;flex:1;padding-right:4px}
 .vig-pose-card{display:flex;flex-direction:column;gap:4px;padding:0;border:1px solid var(--vig-line);border-radius:10px;background:var(--vig-surface);overflow:hidden;cursor:zoom-in;text-align:left}
 .vig-pose-card:hover{border-color:var(--vig-accent-line);box-shadow:var(--vig-shadow)}
 .vig-pose-thumb{position:relative;display:block;aspect-ratio:3/4;background:var(--vig-surface-sunken)}
@@ -7573,66 +7608,117 @@ const PANEL_ID = "velapi-image-go";
 		}
 
 		function PosesView({ state, actions }) {
-			const poses = state.poses || { items: [], total: 0, facets: { systems: [], categories: [], angles: [] } };
-			const filters = state.poseFilters || { system: "", category: "", angle: "", q: "" };
+			const lib = state.poseGroups || { items: [], total: 0, all: 0, ready: null, facets: { systems: [], categories: [] } };
+			const filters = state.poseFilters || { system: "", category: "", angle: "", q: "", scope: "sfw" };
+			const [picked, setPicked] = useState({});
+			const [gate, setGate] = useState(false);
+			const isNsfw = filters.scope === "nsfw";
 			useEffect(() => { void actions.loadPoses(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+			const ANGLES = ["正面", "仰视", "俯视", "侧面", "斜侧"];
+			const cards = (lib.items || []).flatMap((group) => {
+				if (!filters.angle) return [{ ...group, rowKey: group.code }];
+				// 单角度模式下只留该角度
+				const hit = (group.angles || []).find((item) => item.angle === filters.angle);
+				return hit ? [{ ...group, angles: [hit], cover: hit, rowKey: `${group.code}-${filters.angle}` }] : [];
+			});
+			const pickSrc = (group) => (picked[group.code] && (group.angles || []).find((item) => item.angle === picked[group.code])) || group.cover || (group.angles || [])[0] || null;
+			const switchScope = (scope) => {
+				if (scope === "nsfw" && !window.localStorage.getItem("vig.pose.nsfw")) { setGate(true); return; }
+				actions.setPoseFilter({ scope });
+			};
 			return h(
 				"div",
 				{ className: "vig-main vig-pose-main" },
-				h("div", { className: "vig-toolbar" },
-					h(Icon, { name: "grid" }),
-					h("span", { className: "vig-item-title" }, t("pose.title")),
-					h("span", { className: "vig-tag" }, `${poses.total} / ${poses.all || poses.total}`),
-					h("div", { className: "vig-spacer" }),
+				h("div", { className: "vig-pose-head" },
+					h("h2", { className: "vig-pose-title" }, isNsfw ? t("pose.libraryNsfw") : t("pose.library")),
+					h("div", { className: "vig-pose-head-acts" },
+						h("button", {
+							className: `vig-pose-tab${isNsfw ? "" : " is-on"}`, "data-pose-scope": "sfw",
+							onClick: () => switchScope("sfw")
+						}, t("pose.scopeSfw")),
+						h("button", {
+							className: `vig-pose-tab${isNsfw ? " is-on" : ""}`, "data-pose-scope": "nsfw",
+							onClick: () => switchScope("nsfw")
+						}, t("pose.scopeNsfw")))),
+				h("div", { className: "vig-pose-systems" },
+					h("button", { className: `vig-pose-sys${filters.system ? "" : " is-on"}`, onClick: () => actions.setPoseFilter({ system: "" }) },
+						`${t("pose.all")} (${lib.all || lib.total || 0})`),
+					(lib.facets?.systems || []).map((row) => h("button", {
+						key: row.value, className: `vig-pose-sys${filters.system === row.value ? " is-on" : ""}`,
+						"data-pose-system": row.value, onClick: () => actions.setPoseFilter({ system: row.value })
+					}, `${row.value} (${row.count})`))),
+				h("div", { className: "vig-pose-tools" },
 					h("input", {
-						className: "vig-input vig-pose-search", "data-pose-search": "1", placeholder: t("pose.search"),
+						className: "vig-input vig-pose-search", "data-pose-search": "1", placeholder: t("pose.searchLong"),
 						value: filters.q, onChange: (event) => actions.setPoseFilter({ q: event.target.value })
-					})
-				),
+					}),
+					h("select", {
+						className: "vig-sel", "data-pose-category": "1", value: filters.category,
+						onChange: (event) => actions.setPoseFilter({ category: event.target.value })
+					},
+						h("option", { value: "" }, t("pose.allCategories")),
+						(lib.facets?.categories || []).map((row) => h("option", { key: row.value, value: row.value }, `${row.value} (${row.count})`))),
+					h("div", { className: "vig-pose-angles" },
+						h("button", { className: `vig-pose-angle${filters.angle ? "" : " is-on"}`, onClick: () => actions.setPoseFilter({ angle: "" }) }, t("pose.allAngles")),
+						ANGLES.map((value) => h("button", {
+							key: value, className: `vig-pose-angle${filters.angle === value ? " is-on" : ""}`,
+							onClick: () => actions.setPoseFilter({ angle: value })
+						}, value))),
+					h("button", { className: "vig-pose-reset", title: t("pose.reset"), onClick: () => actions.resetPoseFilters() },
+						h(Icon, { name: "refresh", size: 13 }), t("pose.reset"))),
 				h("div", { className: "vig-pose-body" },
-					h("aside", { className: "vig-pose-side" },
-						h("div", { className: "vig-pose-group" },
-							h("div", { className: "vig-pose-group-title" }, t("pose.system")),
-							h("button", { className: `vig-pose-chip${filters.system ? "" : " is-on"}`, onClick: () => actions.setPoseFilter({ system: "" }) }, t("pose.all")),
-							(poses.facets?.systems || []).map((value) => h("button", {
-								key: value, className: `vig-pose-chip${filters.system === value ? " is-on" : ""}`,
-								"data-pose-system": value, onClick: () => actions.setPoseFilter({ system: value })
-							}, value))),
-						h("div", { className: "vig-pose-group" },
-							h("div", { className: "vig-pose-group-title" }, t("pose.category")),
-							h("button", { className: `vig-pose-chip${filters.category ? "" : " is-on"}`, onClick: () => actions.setPoseFilter({ category: "" }) }, t("pose.all")),
-							(poses.facets?.categories || []).map((value) => h("button", {
-								key: value, className: `vig-pose-chip${filters.category === value ? " is-on" : ""}`,
-								onClick: () => actions.setPoseFilter({ category: value })
-							}, value))),
-						h("div", { className: "vig-pose-group" },
-							h("div", { className: "vig-pose-group-title" }, t("pose.angle")),
-							h("button", { className: `vig-pose-chip${filters.angle ? "" : " is-on"}`, onClick: () => actions.setPoseFilter({ angle: "" }) }, t("pose.all")),
-							(poses.facets?.angles || []).map((value) => h("button", {
-								key: value, className: `vig-pose-chip${filters.angle === value ? " is-on" : ""}`,
-								onClick: () => actions.setPoseFilter({ angle: value })
-							}, value)))
-					),
 					h("div", { className: "vig-pose-grid" },
-						(poses.items || []).map((item) => h("button", {
-							key: item.id, type: "button", className: "vig-pose-card", "data-pose": item.id,
-							title: `${item.name} · ${item.angle}`,
-							onClick: () => actions.openViewer([{ url: item.orig || item.thumb, name: `${item.code} · ${item.name} (${item.angle})` }], 0, "library")
-						},
-							h("span", { className: "vig-pose-thumb" },
-								h("img", { src: item.thumb, alt: "", loading: "lazy", decoding: "async" }),
-								item.orig ? h("span", { className: "vig-pose-hd" }, "原图") : null),
-							h("span", { className: "vig-pose-meta" },
-								h("span", { className: "vig-pose-name" }, item.name),
-								h("span", { className: "vig-pose-sub" }, `${item.code} · ${item.category} · ${item.angle}`)))),
-						(poses.items || []).length === 0
-							? h("div", { className: "vig-muted", style: { padding: "12px" } }, poses.ready === false ? t("pose.empty") : t("pose.noMatch"))
+						cards.map((group) => {
+							const src = pickSrc(group);
+							return h("div", { className: "vig-pose-card", key: group.rowKey, "data-pose": group.code },
+								h("div", { className: "vig-pose-shot" },
+									h("span", { className: "vig-pose-code" }, group.code),
+									h("span", { className: "vig-pose-angle-tag" }, src?.angle || ""),
+									h("button", {
+										type: "button", className: "vig-pose-open", title: t("pose.openOrig"),
+										onClick: () => actions.openViewer([{ url: src?.orig || src?.thumb || "", name: `${group.code} · ${group.name} (${src?.angle || ""})` }], 0, "library")
+									}, h("img", { src: src?.thumb || "", alt: "", loading: "lazy", decoding: "async" })),
+									h("button", {
+										type: "button", className: "vig-pose-add", "data-pose-add": group.code,
+										onClick: () => void actions.addPoseToReference({ ...(src || {}), code: group.code, name: group.name })
+									}, h(Icon, { name: "plus", size: 12 }), t("pose.addRef"))),
+								h("div", { className: "vig-pose-name", title: group.name }, group.name),
+								h("div", { className: "vig-pose-line" }, h("span", null, group.system), h("span", null, group.category)),
+								h("div", { className: "vig-pose-strip" },
+									ANGLES.map((value) => {
+										const hit = (group.angles || []).find((item) => item.angle === value);
+										return h("button", {
+											key: value, className: `vig-pose-mini${hit ? "" : " is-empty"}${src?.angle === value ? " is-on" : ""}`,
+											title: value, disabled: !hit,
+											onClick: () => setPicked((current) => ({ ...current, [group.code]: value }))
+										},
+											hit ? h("img", { src: hit.thumb, alt: value, loading: "lazy" }) : null,
+											h("span", null, value));
+									})));
+						}),
+						cards.length === 0
+							? h("div", { className: "vig-muted", style: { padding: "12px" } }, lib.ready === false ? t("pose.empty") : t("pose.noMatch"))
 							: null),
-					poses.total > (poses.items || []).length
+					lib.total > (lib.items || []).length
 						? h("div", { className: "vig-pose-more" },
 							h("button", { className: "vig-btn", "data-pose-more": "1", onClick: () => void actions.loadMorePoses() }, t("pose.more")))
-						: null
-				)
+						: null),
+				gate
+					? h(WorkbenchDialog, { label: t("pose.gateTitle"), onDismiss: () => setGate(false) },
+						h("div", { className: "vig-modal vig-pose-gate", onClick: (event) => event.stopPropagation() },
+							h("span", { className: "vig-modal-title" }, t("pose.gateTitle")),
+							h("p", { className: "vig-muted", style: { margin: "8px 0 12px", fontSize: 12.5 } }, t("pose.gateBody")),
+							h("div", { style: { display: "flex", gap: 8, justifyContent: "flex-end" } },
+								h("button", { className: "vig-btn", onClick: () => setGate(false) }, t("common.close")),
+								h("button", {
+									className: "vig-btn is-primary", "data-pose-gate-ok": "1",
+									onClick: () => {
+										window.localStorage.setItem("vig.pose.nsfw", "1");
+										setGate(false);
+										actions.setPoseFilter({ scope: "nsfw" });
+									}
+								}, t("pose.gateOk")))))
+					: null
 			);
 		}
 
@@ -13637,8 +13723,8 @@ h(
 			const [notes, setNotes] = useState([]);
 			/* 模特素材：一卡一模特，卡内固定十格。 */
 			/* 动作库 */
-			const [poses, setPoses] = useState({ items: [], total: 0, all: 0, ready: null, facets: { systems: [], categories: [], angles: [] } });
-			const [poseFilters, setPoseFilters] = useState({ system: "", category: "", angle: "", q: "" });
+			const [poseGroups, setPoseGroups] = useState({ items: [], total: 0, all: 0, ready: null, facets: { systems: [], categories: [] } });
+			const [poseFilters, setPoseFilters] = useState({ system: "", category: "", angle: "", q: "", scope: "sfw" });
 			const poseQueryRef = useRef({ offset: 0, limit: 60, key: "", timer: 0 });
 			/* Skill 管理 */
 			const [skills, setSkills] = useState([]);
@@ -14946,15 +15032,16 @@ h(
 					const active = nextFilters || poseFilters;
 					const query = new URLSearchParams({
 						limit: String(poseQueryRef.current.limit),
-						offset: String(append ? (poses.items || []).length : 0),
+						offset: String(append ? (poseGroups.items || []).length : 0),
+						scope: active.scope === "nsfw" ? "nsfw" : "sfw",
 						...(active.system ? { system: active.system } : {}),
 						...(active.category ? { category: active.category } : {}),
 						...(active.angle ? { angle: active.angle } : {}),
 						...(active.q ? { q: active.q } : {})
 					});
 					try {
-						const payload = await call(`/poses?${query.toString()}`);
-						setPoses((current) => ({
+						const payload = await call(`/pose/groups?${query.toString()}`);
+						setPoseGroups((current) => ({
 							...payload,
 							total: Number(payload?.total ?? (payload?.items || []).length),
 							all: Number(payload?.all ?? payload?.total ?? (payload?.items || []).length),
@@ -14964,11 +15051,30 @@ h(
 						toast(isMissingRoute(error) ? t("common.restartNeed") : String(error?.message ?? error), "err");
 					}
 				},
-				setPoseFilter: (patch) => {
-					const next = { ...poseFilters, ...patch };
-					setPoseFilters(next);
-					window.clearTimeout(poseQueryRef.current.timer);
-					poseQueryRef.current.timer = window.setTimeout(() => { void actions.loadPoses(false, next); }, 180);
+				resetPoseFilters: () => {
+					const fresh = { system: "", category: "", angle: "", q: "", scope: poseFilters.scope };
+					setPoseFilters(fresh);
+					void actions.loadPoses(false, fresh);
+				},
+				/** 把某个姿势原图挂进输入区当参考图。 */
+				addPoseToReference: async (pose) => {
+					const url = pose?.orig || pose?.thumb;
+					if (!url) return;
+					try {
+						const absolute = new URL(url, window.location.origin).toString();
+						const res = await fetch(absolute);
+						const blob = await res.blob();
+						const dataUrl = await new Promise((resolve, reject) => {
+							const reader = new FileReader();
+							reader.onload = () => resolve(String(reader.result));
+							reader.onerror = () => reject(new Error("读取失败"));
+							reader.readAsDataURL(blob);
+						});
+						const ok = await actions.attachReference({ name: `${pose.code || "pose"}.png`, dataUrl });
+						if (ok) toast(t("pose.addedRef", { code: pose.code || "" }));
+					} catch (error) {
+						toast(String(error?.message ?? error), "err");
+					}
 				},
 				loadMorePoses: async () => { await actions.loadPoses(true); },
 				loadSkills: async () => {
@@ -15266,7 +15372,7 @@ h(
 
 			const state = {
 				skills, skillDir, skillUrl, skillBusy,
-				poses, poseFilters, posesReady: Boolean(poses.ready),
+				poseGroups, poseFilters, posesReady: Boolean(poseGroups.ready),
 				config,
 				providers,
 				library, libraryTotal, libraryLoadingMore, storageBusy:storageMoveLock.busy,

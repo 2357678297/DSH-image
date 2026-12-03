@@ -3739,24 +3739,26 @@ check(
     /chat\.submitNetwork/.test(SOURCE)
 );
 check(
-  "动作库页：筛选面 + 卡片网格 + 计数（临摹原站排版）",
+  "动作库页（分组版）：体系计数、角度条、卡片与 18+ 分流",
   (() => {
+    const base = {
+      ready: true, total: 2, all: 765,
+      facets: { systems: [{ value: "全身单人・标准系", count: 365 }, { value: "上半身单人", count: 400 }], categories: [{ value: "站姿", count: 145 }] },
+      items: [
+        { code: "P001", name: "S形站姿", system: "全身单人・标准系", category: "站姿", cover: { angle: "正面", thumb: "/t1.jpg", orig: "/o1.png" },
+          angles: [{ angle: "正面", thumb: "/t1.jpg", orig: "/o1.png" }, { angle: "侧面", thumb: "/t1s.jpg", orig: "/o1s.png" }] },
+        { code: "P002", name: "托腮", system: "上半身单人", category: "坐姿", cover: { angle: "侧面", thumb: "/t2.jpg", orig: "/o2.png" },
+          angles: [{ angle: "侧面", thumb: "/t2.jpg", orig: "/o2.png" }] }
+      ]
+    };
     const html = renderToStaticMarkup(React.createElement(ui.PosesView, {
-      state: {
-        poses: {
-          ready: true, total: 2, all: 1439,
-          facets: { systems: ["全身单人・标准系", "上半身单人"], categories: ["站姿"], angles: ["正面"] },
-          items: [
-            { id: "pose_a", system: "全身单人・标准系", code: "P001", category: "站姿", name: "S形站姿", angle: "正面", thumb: "/api/velapi-image-go/pose/thumb/pose_a.jpg" },
-            { id: "pose_b", system: "上半身单人", code: "P002", category: "坐姿", name: "托腮", angle: "侧面", thumb: "/api/velapi-image-go/pose/thumb/pose_b.jpg" }
-          ]
-        },
-        poseFilters: { system: "", category: "", angle: "", q: "" }
-      },
-      actions: { loadPoses: () => {}, setPoseFilter: () => {}, loadMorePoses: () => {}, openViewer: () => {} }
+      state: { poseGroups: base, poseFilters: { system: "", category: "", angle: "", q: "", scope: "sfw" } },
+      actions: { loadPoses: () => {}, setPoseFilter: () => {}, resetPoseFilters: () => {}, loadMorePoses: () => {}, openViewer: () => {}, addPoseToReference: () => {}, toast: () => {} }
     }));
-    return html.includes('data-pose="pose_a"') && html.includes('data-pose="pose_b"') &&
-      /2 \/ 1439/.test(html) && html.includes("全身单人・标准系") && html.includes("S形站姿");
+    return html.includes('data-pose="P001"') && html.includes('data-pose="P002"') &&
+      html.includes("全身单人・标准系 (365)") && html.includes("全部角度") &&
+      html.includes('data-pose-add="P001"') && html.includes("加入配方") &&
+      html.includes('data-pose-scope="nsfw"') && html.includes("18+ 专区");
   })()
 );
 check(

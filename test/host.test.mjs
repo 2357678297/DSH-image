@@ -2322,7 +2322,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
     for (const type of ['bad','private','tool','auth','redirect','echo']) {
       flavor=type;
       const failure=await run({thinking:true,images:[ref]});
-      check(`思考异常 ${type}：仅一次分析请求，保留原词，不泄露并阻断生图`,failure.wire.length===1 && failure.job?.status==='failed' && failure.job.thinkingStatus==='failed' && failure.job.prompt===raw && failure.job.error?.startsWith('思考失败，未提交生图') && ![key,alternate,'fixture-private-reasoning'].some(x=>JSON.stringify(failure.job).includes(x)));
+      check(`思考异常 ${type}：仅一次分析请求，保留原词，不泄露并阻断生图`,failure.wire.length===1 && failure.job?.status==='failed' && failure.job.thinkingStatus==='failed' && failure.job.prompt===raw && failure.job.error?.startsWith('思考失败，未提交生图') && ![key,alternate,'fixture-private-reasoning'].some(x=>JSON.stringify(failure.job).includes(x)), JSON.stringify({ wire: failure.wire.length, status: failure.job?.status, thinking: failure.job?.thinkingStatus, samePrompt: failure.job?.prompt === raw, err: String(failure.job?.error||'').slice(0,60), leaked: [key,alternate,'fixture-private-reasoning'].filter(x=>JSON.stringify(failure.job).includes(x)).length }));
     }
     flavor='image-fail';
     const broken=await run({thinking:true,userText:raw});

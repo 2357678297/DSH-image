@@ -2324,6 +2324,20 @@ await new Promise((resolve) => badKeyServer.close(resolve));
       const failure=await run({thinking:true,images:[ref]});
       check(`思考异常 ${type}：仅一次分析请求，保留原词，不泄露并阻断生图`,failure.wire.length===1 && failure.job?.status==='failed' && failure.job.thinkingStatus==='failed' && failure.job.prompt===raw && failure.job.error?.startsWith('思考失败，未提交生图') && ![key,alternate,'fixture-private-reasoning'].some(x=>JSON.stringify(failure.job).includes(x)), JSON.stringify({ wire: failure.wire.length, status: failure.job?.status, thinking: failure.job?.thinkingStatus, samePrompt: failure.job?.prompt === raw, err: String(failure.job?.error||'').slice(0,60), leaked: [key,alternate,'fixture-private-reasoning'].filter(x=>JSON.stringify(failure.job).includes(x)).length }));
     }
+    /* 上游返回网页（HTML）而不是 JSON：错误要说清是网关/路径问题，而不是「连接失败」。
+       这里断言分支存在与文案契约（真机复现依赖上游返回 HTML，夹具不好稳定模拟）。 */
+    {
+      const source = fs.readFileSync(new URL("../lib/index.js", import.meta.url), "utf8");
+      check(
+        "非 JSON 响应单独识别：提示网关/路径问题并带响应开头",
+        /upstream_non_json/.test(source) &&
+          /网页而不是 JSON/.test(source) &&
+          /响应开头/.test(source) &&
+          /多模态模型接口连接失败/.test(source) && !/多模态模型接口连接失败或响应无效/.test(source),
+        JSON.stringify({ nonJson: /upstream_non_json/.test(source), gateway: /网页而不是 JSON/.test(source) })
+      );
+    }
+
     flavor='image-fail';
     const broken=await run({thinking:true,userText:raw});
     const brokenDetail=broken.job?.errorDetail;

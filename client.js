@@ -697,6 +697,7 @@ function writeConvSetting(id, settings) {
 			"chat.jsonInvalid": "JSON 格式不对",
 			"chat.sizeRaw": "尺寸原样发送（档位 + 宽高比，不转像素）",
 			"chat.attachSent": "随请求发出：{images} 张参考图{videos}", "chat.attachVideos": " · {videos} 个视频", "chat.attachNone": "没有附件随请求发出",
+			"video.loadingTitle": "视频生成中", "video.stageQueued": "排队等待上游接单…", "video.stageRender": "正在渲染画面…", "video.stagePolish": "合成与压制中…", "video.stageFinish": "快好了，正在取回文件…", "video.elapsed": "已用 {s} 秒",
 			"chat.thinking": "等待提交…",
 			"chat.emptyReply": "（对话模型没有返回内容，换个对话模型再试一次）",
 			"chat.modelSwitched": "当前模型不能生图，已自动切到 {model}",
@@ -2791,6 +2792,14 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-think-pick-item{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:var(--vig-surface-sunken);text-align:left;cursor:pointer}
 .vig-think-pick-item:hover{background:var(--vig-accent-soft)}
 .vig-think-pick-name{font-size:12.5px;font-weight:600;flex:none}
+.vig-video-loading{display:flex;flex-direction:column;gap:7px;padding:10px 12px;border:1px solid var(--vig-line);border-radius:12px;background:var(--vig-surface)}
+.vig-video-loading-head{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600}
+.vig-video-loading-title{display:inline-flex;align-items:center;gap:6px}
+.vig-video-loading-pct{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--vig-accent)}
+.vig-video-bar{position:relative;height:6px;border-radius:999px;background:var(--vig-surface-sunken);overflow:hidden}
+.vig-video-bar-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--vig-accent),var(--vig-accent-line));transition:width .45s ease;background-size:200% 100%;animation:vig-video-flow 1.6s linear infinite}
+@keyframes vig-video-flow{0%{background-position:0 0}100%{background-position:200% 0}}
+.vig-video-loading-foot{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--vig-text-muted)}
 .vig-plan{width:min(720px,100%)}
 .vig-plan-summary{margin:2px 0 8px;font-size:12px;line-height:1.6;color:var(--vig-text-muted);overflow-wrap:anywhere}
 .vig-plan-text{width:100%;resize:vertical;min-height:150px;font-size:12.5px;line-height:1.65;font-family:inherit}
@@ -4813,6 +4822,40 @@ const PANEL_ID = "velapi-image-go";
 			return t("chat.attachSent", { images, videos: videos ? t("chat.attachVideos", { videos }) : "" });
 		}
 
+		/**
+		 * 视频任务的加载卡：一条会走的进度条 + 百分比 + 阶段文案。
+		 * 百分比自己走（上游不报进度），到 96% 封顶，出结果那一刻才满。
+		 */
+		function VideoProgressCard({ job }) {
+			const startedAt = useMemo(() => {
+				const stamp = Date.parse(job?.createdAt || "");
+				return Number.isFinite(stamp) ? stamp : Date.now();
+			}, [job?.id, job?.createdAt]);
+			const [elapsed, setElapsed] = useState(0);
+			useEffect(() => {
+				const tick = () => setElapsed(Date.now() - startedAt);
+				tick();
+				const timer = setInterval(tick, 500);
+				return () => clearInterval(timer);
+			}, [startedAt]);
+			const seconds = Math.max(0, Math.floor(elapsed / 1000));
+			// 经验值：一段 10 秒视频大概 60–120 秒出片；先快后慢，最长 96%
+			const raw = Math.min(96, (elapsed / 120000) * 100);
+			const percent = Math.max(3, Math.round(raw));
+			const stage = percent < 12 ? t("video.stageQueued") : percent < 55 ? t("video.stageRender") : percent < 90 ? t("video.stagePolish") : t("video.stageFinish");
+			return h(
+				"div",
+				{ className: "vig-video-loading", "data-video-loading": "1" },
+				h("div", { className: "vig-video-loading-head" },
+					h("span", { className: "vig-video-loading-title" }, h(Icon, { name: "image", size: 13 }), t("video.loadingTitle")),
+					h("span", { className: "vig-video-loading-pct", "data-video-pct": String(percent) }, `${percent}%`)),
+				h("div", { className: "vig-video-bar" }, h("span", { className: "vig-video-bar-fill", style: { width: `${percent}%` } })),
+				h("div", { className: "vig-video-loading-foot" },
+					h("span", null, stage),
+					h("span", { className: "vig-muted" }, t("video.elapsed", { s: seconds })))
+			);
+		}
+
 		function JobTurn({ job, onReuseImage, onToast, onRetry, onRefresh, onPreview, onSave, onDelete, onEdit, onGrid, onCancelThinking, onAddToModel }) {
 			const pending = job.status === "queued" || job.status === "running";
 			const planning = pending && job.thinkingModel && ["pending", "running"].includes(job.thinkingStatus);
@@ -4967,12 +5010,14 @@ const PANEL_ID = "velapi-image-go";
 							: null,
 						h("div", { className: "vig-attach-line", "data-attach-line": "1", title: attachLineText(job) }, attachLineText(job)),
 						pending && !planning && !job.stale
-							? h(
-									"div",
-									{ className: "vig-row vig-muted" },
-									h("span", { className: "vig-spin" }),
-									h("span", null, job.status === "queued" ? t("common.loading") : t("chat.sending"))
-								)
+							? (["videos_generations", "volc_seedance", "openai_videos"].includes(job.protocol) || job.video)
+								? h(VideoProgressCard, { job })
+								: h(
+										"div",
+										{ className: "vig-row vig-muted" },
+										h("span", { className: "vig-spin" }),
+										h("span", null, job.status === "queued" ? t("common.loading") : t("chat.sending"))
+									)
 							: null,
 						// 轮询停了还没终态：别一直转圈，直接说清楚（宿主可能重启过）并给个刷新入口
 						pending && job.stale
@@ -16031,6 +16076,7 @@ h(
 		exports.__internals = {
 			Workbench,
 			SkillsView,
+			VideoProgressCard,
 			JobTurn,
 			// 停靠面板的「露哪张脸」判定与落点本身：测试直接拿它验
 			// 「侧栏 tab 挂着但被藏起来时，入口胶囊必须在」。

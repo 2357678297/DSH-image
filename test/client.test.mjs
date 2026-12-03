@@ -3739,6 +3739,15 @@ check(
     /chat\.submitNetwork/.test(SOURCE)
 );
 check(
+  "视频任务加载卡：进度条 + 百分比 + 阶段文案（入场就有数字）",
+  (() => {
+    const html = renderToStaticMarkup(React.createElement(ui.VideoProgressCard, {
+      job: { id: "jv", status: "running", protocol: "videos_generations", createdAt: new Date().toISOString() }
+    }));
+    return html.includes('data-video-loading="1"') && /data-video-pct="\d+"/.test(html) && /%/.test(html) && html.includes("vidox") === false && /视频生成中|Video/.test(html);
+  })()
+);
+check(
   "Skill 管理页：列表来自 state.skills，空态与条目都能渲染",
   (() => {
     const withItems = renderToStaticMarkup(React.createElement(ui.SkillsView, {

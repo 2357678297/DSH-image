@@ -3746,7 +3746,7 @@ check(
       facets: { systems: [{ value: "全身单人・标准系", count: 365 }, { value: "上半身单人", count: 400 }], categories: [{ value: "站姿", count: 145 }] },
       items: [
         { code: "P001", name: "S形站姿", system: "全身单人・标准系", category: "站姿", cover: { angle: "正面", thumb: "/t1.jpg", orig: "/o1.png" },
-          angles: [{ angle: "正面", thumb: "/t1.jpg", orig: "/o1.png" }, { angle: "侧面", thumb: "/t1s.jpg", orig: "/o1s.png" }] },
+          angles: [{ angle: "正面", thumb: "/t1.jpg", orig: "/o1.png", depth: "/d1.png" }, { angle: "侧面", thumb: "/t1s.jpg", orig: "/o1s.png", depth: "/d1s.png" }] },
         { code: "P002", name: "托腮", system: "上半身单人", category: "坐姿", cover: { angle: "侧面", thumb: "/t2.jpg", orig: "/o2.png" },
           angles: [{ angle: "侧面", thumb: "/t2.jpg", orig: "/o2.png" }] }
       ]
@@ -3758,7 +3758,8 @@ check(
     return html.includes('data-pose="P001"') && html.includes('data-pose="P002"') &&
       html.includes("全身单人・标准系 (365)") && html.includes("全部角度") &&
       html.includes('data-pose-add="P001"') && html.includes("加入配方") &&
-      html.includes('data-pose-scope="nsfw"') && html.includes("18+ 专区");
+      html.includes('data-pose-scope="nsfw"') && html.includes("18+ 专区") &&
+      html.includes('data-pose-look="depth"') && html.includes("深度图");
   })()
 );
 check(

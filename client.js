@@ -266,7 +266,7 @@ function writeConvSetting(id, settings) {
 			"nav.chat": "对话生图",
 			"nav.library": "图片管理",
 			"nav.notes": "信息管理",
-			"pose.library": "动作姿势库", "pose.libraryNsfw": "18+ 动作库", "pose.scopeSfw": "标准库", "pose.scopeNsfw": "18+ 专区",
+			"pose.lookBody": "素体白模", "pose.lookDepth": "深度图", "pose.library": "动作姿势库", "pose.libraryNsfw": "18+ 动作库", "pose.scopeSfw": "标准库", "pose.scopeNsfw": "18+ 专区",
 			"pose.searchLong": "搜索姿势名称、编号（如 P001）、分类或 ID…", "pose.allCategories": "全部动作分类", "pose.allAngles": "全部角度", "pose.reset": "重置",
 			"pose.openOrig": "看原图", "pose.addRef": "加入配方", "pose.addedRef": "已把 {code} 加入参考图",
 			"pose.gateTitle": "18+ 内容确认", "pose.gateBody": "接下来的页面包含成人向姿势参考，仅限年满 18 岁的使用者查看。确认后可在标准库与 18+ 专区之间切换。", "pose.gateOk": "我已满 18 岁",
@@ -1008,7 +1008,7 @@ function writeConvSetting(id, settings) {
 			"nav.chat": "Chat",
 			"nav.library": "Library",
 			"nav.notes": "Notes",
-			"pose.library": "Pose library", "pose.libraryNsfw": "18+ pose library", "pose.scopeSfw": "Standard", "pose.scopeNsfw": "18+",
+			"pose.lookBody": "Body", "pose.lookDepth": "Depth", "pose.library": "Pose library", "pose.libraryNsfw": "18+ pose library", "pose.scopeSfw": "Standard", "pose.scopeNsfw": "18+",
 			"pose.searchLong": "Search name, code (P001), category or ID…", "pose.allCategories": "All categories", "pose.allAngles": "All angles", "pose.reset": "Reset",
 			"pose.openOrig": "Open original", "pose.addRef": "Add to recipe", "pose.addedRef": "Added {code} as reference",
 			"pose.gateTitle": "18+ confirmation", "pose.gateBody": "The next view contains adult pose references and is limited to users aged 18+. You can switch between the standard library and the 18+ area afterwards.", "pose.gateOk": "I am 18 or older",
@@ -7613,6 +7613,7 @@ const PANEL_ID = "velapi-image-go";
 			const [picked, setPicked] = useState({});
 			const [gate, setGate] = useState(false);
 			const isNsfw = filters.scope === "nsfw";
+			const [look, setLook] = useState(window.localStorage.getItem("vig.pose.look") || "body");
 			useEffect(() => { void actions.loadPoses(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 			const ANGLES = ["正面", "仰视", "俯视", "侧面", "斜侧"];
 			const cards = (lib.items || []).flatMap((group) => {
@@ -7632,6 +7633,14 @@ const PANEL_ID = "velapi-image-go";
 				h("div", { className: "vig-pose-head" },
 					h("h2", { className: "vig-pose-title" }, isNsfw ? t("pose.libraryNsfw") : t("pose.library")),
 					h("div", { className: "vig-pose-head-acts" },
+						h("button", {
+							className: `vig-pose-tab${look === "body" ? " is-on" : ""}`, "data-pose-look": "body",
+							onClick: () => { window.localStorage.setItem("vig.pose.look", "body"); setLook("body"); }
+						}, t("pose.lookBody")),
+						h("button", {
+							className: `vig-pose-tab${look === "depth" ? " is-on" : ""}`, "data-pose-look": "depth",
+							onClick: () => { window.localStorage.setItem("vig.pose.look", "depth"); setLook("depth"); }
+						}, t("pose.lookDepth")),
 						h("button", {
 							className: `vig-pose-tab${isNsfw ? "" : " is-on"}`, "data-pose-scope": "sfw",
 							onClick: () => switchScope("sfw")
@@ -7670,14 +7679,18 @@ const PANEL_ID = "velapi-image-go";
 					h("div", { className: "vig-pose-grid" },
 						cards.map((group) => {
 							const src = pickSrc(group);
+							const show = (entry) => (look === "depth" ? entry?.depth || entry?.thumb : entry?.thumb);
 							return h("div", { className: "vig-pose-card", key: group.rowKey, "data-pose": group.code },
 								h("div", { className: "vig-pose-shot" },
 									h("span", { className: "vig-pose-code" }, group.code),
 									h("span", { className: "vig-pose-angle-tag" }, src?.angle || ""),
 									h("button", {
 										type: "button", className: "vig-pose-open", title: t("pose.openOrig"),
-										onClick: () => actions.openViewer([{ url: src?.orig || src?.thumb || "", name: `${group.code} · ${group.name} (${src?.angle || ""})` }], 0, "library")
-									}, h("img", { src: src?.thumb || "", alt: "", loading: "lazy", decoding: "async" })),
+										onClick: () => actions.openViewer([
+											{ url: src?.orig || src?.thumb || "", name: `${group.code} · ${group.name} (${src?.angle || ""}) · 白模` },
+											...(src?.depth ? [{ url: src.depth, name: `${group.code} · ${src.angle || ""} · 深度图` }] : [])
+										], 0, "library")
+									}, h("img", { src: show(src) || "", alt: "", loading: "lazy", decoding: "async" })),
 									h("button", {
 										type: "button", className: "vig-pose-add", "data-pose-add": group.code,
 										onClick: () => void actions.addPoseToReference({ ...(src || {}), code: group.code, name: group.name })
@@ -7692,7 +7705,7 @@ const PANEL_ID = "velapi-image-go";
 											title: value, disabled: !hit,
 											onClick: () => setPicked((current) => ({ ...current, [group.code]: value }))
 										},
-											hit ? h("img", { src: hit.thumb, alt: value, loading: "lazy" }) : null,
+											hit ? h("img", { src: show(hit), alt: value, loading: "lazy" }) : null,
 											h("span", null, value));
 									})));
 						}),

@@ -347,14 +347,16 @@ check(
   })()
 );
 check(
-  "思考辅助之后有「确认或纠正」一步：dryRun 拿提示词 → 弹层 → 确认才发请求",
+  "创作流程：发送 → 思考结果进对话 → 调整或执行（不再用弹层挡着）",
   /dryRun: true/.test(SOURCE) &&
+    SOURCE.includes('"data-plan-card": "1"') &&
     SOURCE.includes('"data-plan-prompt": "1"') &&
-    SOURCE.includes('"data-plan-send": "1"') &&
-    SOURCE.includes('"data-plan-cancel": "1"') &&
-    /const confirmed = await new Promise\(\(resolve\) => \{[\s\S]{0,120}planResolve\.current = resolve/.test(SOURCE) &&
-    /thinking: false,\s*\n\s*thinkingConfirmed: true/.test(SOURCE) &&
-    /if \(confirmed == null\)/.test(SOURCE)
+    SOURCE.includes('"data-plan-run": "1"') &&
+    SOURCE.includes('"data-plan-original": "1"') &&
+    SOURCE.includes('"data-plan-discard": "1"') &&
+    /setPendingPlan\(\{/.test(SOURCE) &&
+    /thinking: false, thinkingConfirmed: true/.test(SOURCE) &&
+    !/const confirmed = await new Promise\(\(resolve\) => \{[\s\S]{0,120}planResolve\.current = resolve/.test(SOURCE)
 );
 check(
   "模特卡用「选图填充」：多选 + 起点 + 顺带裁边（不再有拆图入口）",
@@ -3738,6 +3740,22 @@ check(
     /bodyBytes > 8 \* 1024 \* 1024/.test(SOURCE) &&
     /chat\.submitNetwork/.test(SOURCE)
 );
+check(
+  "思考结果卡：可编辑提示词 + 三条动作 + 显示随请求附件数（中英文都可）",
+  (() => {
+    const html = renderToStaticMarkup(React.createElement(ui.PlanCard, {
+      plan: { id: "p1", conversationId: "c1", originalPrompt: "原始要求", prompt: "改写后的提示词内容", summary: "一句概括", thinkingModel: "gemini-3.8-flash", attachments: { refs: 2, videos: 1 }, body: {} },
+      draft: null,
+      actions: { executePlan: () => {}, discardPlan: () => {}, setPlanDraft: () => {} }
+    }));
+    const hasText = (text) => html.includes(text);
+    return hasText('data-plan-card="1"') && hasText("改写后的提示词内容") &&
+      hasText('data-plan-prompt="1"') && hasText('data-plan-run="1"') &&
+      hasText('data-plan-original="1"') && hasText('data-plan-discard="1"') &&
+      hasText("2") && hasText("1");
+  })()
+);
+
 check(
   "思考被自动跳过时，结果卡标出原因（不静默）",
   (() => {

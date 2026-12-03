@@ -1233,6 +1233,10 @@ function writeConvSetting(id, settings) {
 			"chat.contextOff": "Context manager: off — generate from your text as-is",
 			"chat.planFailed": "Context rewrite failed — generating from your text as-is",
 			"chat.planRewrite": "Rewritten",
+			"plan.title": "思考结果", "plan.prompt": "改写后的提示词", "plan.attach": "随请求发出：{refs} 张参考图 · {videos} 个视频",
+			"plan.run": "执行生成", "plan.original": "用原文生成", "plan.discard": "丢弃", "plan.hint": "在下方继续输入 = 提出调整，会重新思考一次",
+			"plan.title": "Thinking result", "plan.prompt": "Revised prompt", "plan.attach": "Sent with request: {refs} images · {videos} videos",
+			"plan.run": "Generate", "plan.original": "Use original", "plan.discard": "Discard", "plan.hint": "Type below to refine — thinking runs again",
 			"confirm.title": "Confirm before sending", "confirm.hint": "The thinking step rewrote your prompt. Confirm or correct it, then send; cancel sends nothing.",
 			"confirm.prompt": "Prompt that will be sent", "confirm.summary": "Key visual constraints", "confirm.send": "Confirm & generate", "confirm.cancel": "Cancel",
 			"confirm.fail": "Thinking step failed: {error}",
@@ -2852,6 +2856,12 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-pose-more{grid-column:1/-1;display:flex;justify-content:center;padding:8px 0 2px}
 .vig-pose-line{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--vig-text-faint);padding:0 7px;overflow:hidden}
 .vig-pose-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vig-plan-card{display:flex;flex-direction:column;gap:8px;margin:10px 0;padding:12px 14px;border:1px solid var(--vig-accent-line);border-radius:12px;background:var(--vig-surface-soft)}
+.vig-plan-head{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
+.vig-plan-label{font-size:11px;color:var(--vig-text-faint);letter-spacing:.3px}
+.vig-plan-text{width:100%;min-height:96px;resize:vertical;padding:8px 10px;border:1px solid var(--vig-line);border-radius:8px;background:var(--vig-surface);color:var(--vig-text);font:inherit;font-size:12.5px;line-height:1.6}
+.vig-plan-note{font-size:11.5px;color:var(--vig-text-muted)}
+.vig-plan-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .vig-pose-main{gap:0}
 .vig-nav-item{white-space:nowrap}
 .vig-pose-search{max-width:260px;height:28px;flex:none}
@@ -5191,6 +5201,29 @@ const PANEL_ID = "velapi-image-go";
 				}));
 		}
 
+		/** 创作流程里的「思考结果」卡：可编辑提示词，然后执行 / 用原文 / 丢弃。 */
+		function PlanCard({ plan, draft, actions }) {
+			return h("div", { className: "vig-plan-card", "data-plan-card": "1" },
+				h("div", { className: "vig-plan-head" },
+					h(Icon, { name: "spark", size: 14 }),
+					h("span", null, t("plan.title")),
+					plan.thinkingModel ? h("span", { className: "vig-muted", style: { fontSize: 11 } }, `· ${plan.thinkingModel}`) : null,
+					h("div", { className: "vig-spacer" }),
+					h("span", { className: "vig-muted", style: { fontSize: 11 } }, t("plan.attach", { refs: plan.attachments?.refs || 0, videos: plan.attachments?.videos || 0 }))),
+				h("div", { className: "vig-plan-label" }, t("plan.prompt")),
+				h("textarea", {
+					className: "vig-plan-text", "data-plan-prompt": "1", rows: 6,
+					value: draft ?? plan.prompt ?? "",
+					onChange: (event) => actions.setPlanDraft(event.target.value)
+				}),
+				plan.summary ? h("div", { className: "vig-plan-note" }, plan.summary) : null,
+				h("div", { className: "vig-plan-actions" },
+					h("button", { className: "vig-btn is-primary", "data-plan-run": "1", onClick: () => void actions.executePlan() }, t("plan.run")),
+					h("button", { className: "vig-btn", "data-plan-original": "1", onClick: () => void actions.executePlan(plan.originalPrompt) }, t("plan.original")),
+					h("button", { className: "vig-btn is-ghost", "data-plan-discard": "1", onClick: () => actions.discardPlan() }, t("plan.discard")),
+					h("span", { className: "vig-muted", style: { fontSize: 11 } }, t("plan.hint"))));
+		}
+
 		function ChatView({ state, actions }) {
 			const { config, providers, protocols, notes, jobs, busyJobIds, references, draft, conversations, conversationId, isVideoEndpoint, jsonOpen, jsonDraft, setJsonOpen, setJsonDraft, sizeRaw, toggleJsonSize, jsonCustom, setJsonCustom, jsonBase, newFieldKey, setNewFieldKey, newFieldValue, setNewFieldValue, modelTarget } = state;
 			const [overLimit, setOverLimit] = useState(false);
@@ -5712,6 +5745,9 @@ const PANEL_ID = "velapi-image-go";
 					{ className: "vig-main-body vig-chat-feed", ref: bodyRef, onScroll: trackStick },
 					h("div", { className: "vig-chat-content" },
 						thread.length > 0 ? h("div", { className: "vig-thread" }, thread) : h(react.Fragment, null,
+						state.pendingPlan && state.pendingPlan.conversationId === state.conversationId
+							? h(PlanCard, { plan: state.pendingPlan, draft: state.planDraft, actions })
+							: null,
 							h("div", { className: "vig-hint" }, h(Icon, { name: "spark", size: 18 }),
 								h("div", null, h("div", { className: "vig-hint-title" }, t("chat.hint.title")), h("div", { className: "vig-hint-sub" }, t("chat.hint.sub")))),
 							h("div", { className: "vig-empty" }, t("chat.empty"))
@@ -13772,6 +13808,9 @@ h(
 			const [promptDialog, setPromptDialog] = useState(null);
 			/* 思考之后先确认：{prompt, summary, thinkingModel}；确认后把（可能改过的）提示词交回去 */
 			const [planDialog, setPlanDialog] = useState(null);
+			/* 对话式创作流程：思考结果卡片（每条会话一条） */
+			const [pendingPlan, setPendingPlan] = useState(null);
+			const [planDraft, setPlanDraft] = useState(null);
 			const planResolve = useRef(null);
 			/* 就地选思考模型（点「思考辅助」但还没配模型时用，不跳页） */
 			const [thinkPick, setThinkPick] = useState(null); // {providerId, models:[{providerId,providerName,model}]}
@@ -14353,6 +14392,28 @@ h(
 					   先让宿主只跑到思考那一步（dryRun），把改写后的提示词摆出来；
 					   用户确认（可以改）之后才真正入队生成；取消则什么都不发。 */
 					let submitBody = finalBody;
+					const adjusting = pendingPlan && pendingPlan.conversationId === requestBody.conversationId;
+					if (adjusting) {
+						// 继续对话 = 对上一次思考结果提出调整：把原要求和这次补充一起再想一遍
+						const merged = `${pendingPlan.originalPrompt}\n\n本轮调整要求：${rawPrompt}`;
+						try {
+							const plan = await call("/generate", { method: "POST", body: { ...finalBody, prompt: merged, userText: merged, dryRun: true } });
+							setPendingPlan({
+								...pendingPlan,
+								id: `plan_${seq}`,
+								prompt: plan?.prompt || merged,
+								summary: plan?.summary || "",
+								thinkingModel: plan?.thinkingModel || "",
+								body: { ...finalBody, prompt: merged, userText: merged }
+							});
+							awaitingJobs.current.delete(seq);
+							return;
+						} catch (error) {
+							toast(t("confirm.fail", { error: String(error?.message ?? error) }), "err");
+							awaitingJobs.current.delete(seq);
+							return;
+						}
+					}
 					if (requestBody.thinking === true) {
 						let plan = null;
 						try {
@@ -14363,29 +14424,22 @@ h(
 							if (isCurrent() && inputEpoch.current === referenceEpoch && !draftNow.current) setDraft(inputText);
 							return;
 						}
-						const confirmed = await new Promise((resolve) => {
-							planResolve.current = resolve;
-							setPlanDialog({
-								prompt: plan?.prompt || finalBody.prompt,
-								summary: plan?.summary || "",
-								thinkingModel: plan?.thinkingModel || ""
-							});
+						/* 创作流程（对话式）：思考结果作为一条对话内容摆在会话里，
+						   用户在下面继续输入就当作「调整要求」重新思考，点执行才真正生成。 */
+						awaitingJobs.current.delete(seq);
+						setPendingPlan({
+							id: `plan_${seq}`,
+							seq,
+							conversationId: requestBody.conversationId,
+							originalPrompt: rawPrompt,
+							prompt: plan?.prompt || finalBody.prompt,
+							summary: plan?.summary || "",
+							thinkingModel: plan?.thinkingModel || "",
+							body: finalBody,
+							attachments: { refs: urls.length, videos: videoUrls.length },
+							createdAt: new Date().toISOString()
 						});
-						if (confirmed == null) {
-							// 取消：不生成，把草稿还原，免得用户以为发出去了。
-							awaitingJobs.current.delete(seq);
-							if (isCurrent() && inputEpoch.current === referenceEpoch && !draftNow.current) setDraft(inputText);
-							toast(t("confirm.cancel"));
-							return;
-						}
-						submitBody = {
-							...finalBody,
-							prompt: confirmed,
-							planNote: plan?.summary || finalBody.planNote || "",
-							// 已经思考并确认过：这次直接进生图，别让宿主再思考一遍。
-							thinking: false,
-							thinkingConfirmed: true
-						};
+						return;
 					}
 					/* 最后一道闸：视频 base64 绝不进 images；内联体过大就退回只发 URL（宿主按 referenceUrls 取图）。 */
 					const dropInlineVideo = (list) => (Array.isArray(list) ? list.filter((item) => !(typeof item === "string" && item.startsWith("data:video/"))) : list);
@@ -14694,6 +14748,28 @@ h(
 					}
 				},
 				/** 用失败任务的原参数再发一次（上游偶发抖动时最常见的一步）。 */
+				/** 执行思考卡：用（可编辑的）提示词真正生成。 */
+				executePlan: async (promptOverride) => {
+					const plan = pendingPlan;
+					if (!plan) return;
+					const prompt = String(promptOverride ?? planDraft ?? plan.prompt ?? "").trim();
+					if (!prompt) return;
+					try {
+						setPendingPlan(null);
+						setPlanDraft(null);
+						const payload = await call("/generate", {
+							method: "POST",
+							body: { ...plan.body, prompt, planNote: plan.summary || "", thinking: false, thinkingConfirmed: true, userText: plan.originalPrompt }
+						});
+						const next = { ...payload.job, images: [] };
+						setJobs((list) => [next, ...list]);
+						if (next.id) watchJob(next.id);
+					} catch (error) {
+						toast(String(error?.message ?? error), "err");
+					}
+				},
+				discardPlan: () => { setPendingPlan(null); setPlanDraft(null); toast(t("confirm.cancel")); },
+				setPlanDraft: (value) => setPlanDraft(String(value ?? "")),
 				retryJob: async (job) => {
 					const prompt = String(job?.prompt ?? "").trim();
 					const owner = job?.conversationId || conversationId;
@@ -15407,6 +15483,7 @@ h(
 			const state = {
 				skills, skillDir, skillUrl, skillBusy,
 				poseGroups, poseFilters, posesReady: Boolean(poseGroups.ready),
+				pendingPlan, planDraft,
 				config,
 				providers,
 				library, libraryTotal, libraryLoadingMore, storageBusy:storageMoveLock.busy,
@@ -16380,6 +16457,7 @@ h(
 		exports.__internals = {
 			Workbench,
 			PosesView,
+			PlanCard,
 			SkillsView,
 			VideoProgressCard,
 			JobTurn,

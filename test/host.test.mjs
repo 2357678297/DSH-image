@@ -911,6 +911,32 @@ const volcJob = await runMockJob("火山协议测试", { seconds: "8", aspect_ra
   );
 }
 mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_generations" });
+/* OpenAI 视频任务（/v1/videos）：POST 建任务 → GET 轮询 → 拿 video_url */
+{
+  mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "openai_videos" });
+  const videoMock = http.createServer((request, response) => {
+    const done = (payload) => { response.writeHead(200, { "content-type": "application/json" }); response.end(JSON.stringify(payload)); };
+    request.resume();
+    request.on("end", () => {
+      const url = String(request.url || "");
+      if (request.method === "POST" && url.endsWith("/videos")) return done({ id: "vid-1", status: "queued" });
+      if (request.method === "GET" && url.includes("/videos/vid-1")) return done({ id: "vid-1", status: "completed", video_url: "https://cdn.example.com/openai.mp4" });
+      return done({ error: { message: "unexpected route " + url } });
+    });
+  });
+  await new Promise((resolve) => videoMock.listen(0, "127.0.0.1", resolve));
+  const videoBase = `http://127.0.0.1:${videoMock.address().port}/v1`;
+  mockProvider = await saveMockProvider({ id: mockProvider.id, baseUrl: videoBase, models: ["seedance-mock"] });
+  const job = await runMockJob("OpenAI 视频任务", { model: "seedance-mock" });
+  check(
+    "OpenAI 视频任务：POST /v1/videos 建任务 + GET 轮询拿到 video_url",
+    job.created.status === 200 && job.job?.video?.url === "https://cdn.example.com/openai.mp4",
+    JSON.stringify({ status: job.job?.status, video: job.job?.video?.url })
+  );
+  mockProvider = await saveMockProvider({ id: mockProvider.id, baseUrl: mockBase, models: ["mock-image"], endpoint: "videos_generations" });
+  await new Promise((resolve) => videoMock.close(resolve));
+}
+
 /* 火山协议也要接受视频参考（content 里就是 video_url） */
 {
   mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "volc_seedance" });

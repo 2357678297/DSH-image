@@ -3739,6 +3739,16 @@ check(
     /chat\.submitNetwork/.test(SOURCE)
 );
 check(
+  "思考失败卡上能「跳过思考直接生成」（不让人卡在思考上）",
+  (() => {
+    const html = renderToStaticMarkup(React.createElement(ui.JobTurn, {
+      job: { id: "jt", status: "failed", prompt: "x", model: "m", size: "1024x1024", images: [], errorCode: "thinking_unsupported", error: "思考失败，未提交生图：思考辅助..." },
+      onReuseImage: () => {}, onToast: () => {}, onRetry: () => {}, onRetryWithoutThinking: () => {}, onRefresh: () => {}
+    }));
+    return html.includes('data-retry-without-thinking="1"') && html.includes("跳过思考直接生成");
+  })()
+);
+check(
   "视频任务加载卡：进度条 + 百分比 + 阶段文案（入场就有数字）",
   (() => {
     const html = renderToStaticMarkup(React.createElement(ui.VideoProgressCard, {

@@ -561,6 +561,7 @@ function writeConvSetting(id, settings) {
 			"chat.thinkingHelp": "使用所选思考模型整理提示词，再交给当前生图模型。",
 			"chat.thinkingUnavailable": "请在当前生图供应商的设置中选择可用的思考模型",
 			"chat.thinkingReload": "当前宿主不支持思考辅助；更新后请手动重启 DSH，或关闭思考后直接生成。",
+			"chat.thinkingSkip": "跳过思考直接生成", "chat.thinkingSkipped": "已跳过思考，直接生成",
 			"chat.thinkingRetryReferences": "原任务有未留档的参考图或蒙版，不能原样重试。请编辑这条消息，重新添加原图后生成。",
 			"chat.thinkingReady": "{provider} · {model} 将接收本会话相关前文和参考图，整理提示词后交给生图模型。",
 			"chat.thinkingRewrite": "思考辅助提示词",
@@ -1225,6 +1226,7 @@ function writeConvSetting(id, settings) {
 			"chat.thinkingHelp": "The selected thinking model refines the prompt before the image model generates.",
 			"chat.thinkingUnavailable": "The selected image provider has no available multimodal thinking model",
 			"chat.thinkingReload": "The host does not support thinking assistance yet. Restart DSH after updating, or turn thinking off to generate directly.",
+			"chat.thinkingSkip": "Skip thinking and generate", "chat.thinkingSkipped": "Skipped thinking — generating directly",
 			"chat.thinkingRetryReferences": "The original references or mask were not archived. Edit the message and reattach them before generating again.",
 			"chat.thinkingReady": "{provider} · {model} receives relevant conversation context and references, then sends the refined prompt to the image model.",
 			"chat.thinkingRewrite": "Thinking-assisted prompt",
@@ -4709,7 +4711,7 @@ const PANEL_ID = "velapi-image-go";
 		 * 有原始证据就摆全（一行状态、一行请求、一段响应体），没有就只摆那一行 ——
 		 * 老任务（或本地就报的错）不该被凑成三个空壳红框。
 		 */
-		function JobError({ job, onToast, onRetry }) {
+		function JobError({ job, onToast, onRetry, onRetryWithoutThinking }) {
 			const detail = job?.errorDetail ?? null;
 			const status = detail?.status
 				? `HTTP ${detail.status}${detail.statusText ? ` ${detail.statusText}` : ""}`
@@ -4733,6 +4735,9 @@ const PANEL_ID = "velapi-image-go";
 					h("span", { className: "vig-fail-msg", title: job?.error || t("common.failed") }, job?.error || t("common.failed")),
 					h("div", { className: "vig-spacer" }),
 					onRetry ? h("button", { className: "vig-mini", onClick: () => onRetry(job) }, t("err.upstreamRetry")) : null,
+					String(job?.errorCode || "").startsWith("thinking_") && onRetryWithoutThinking
+						? h("button", { className: "vig-mini is-primary", "data-retry-without-thinking": "1", onClick: () => onRetryWithoutThinking(job) }, t("chat.thinkingSkip"))
+						: null,
 					h(
 						"button",
 						{
@@ -4856,7 +4861,7 @@ const PANEL_ID = "velapi-image-go";
 			);
 		}
 
-		function JobTurn({ job, onReuseImage, onToast, onRetry, onRefresh, onPreview, onSave, onDelete, onEdit, onGrid, onCancelThinking, onAddToModel }) {
+		function JobTurn({ job, onReuseImage, onToast, onRetry, onRetryWithoutThinking, onRefresh, onPreview, onSave, onDelete, onEdit, onGrid, onCancelThinking, onAddToModel }) {
 			const pending = job.status === "queued" || job.status === "running";
 			const planning = pending && job.thinkingModel && ["pending", "running"].includes(job.thinkingStatus);
 			const prompt = typeof job.prompt === "string" ? job.prompt.trim() : "";
@@ -5034,7 +5039,7 @@ const PANEL_ID = "velapi-image-go";
 									)
 								)
 							: null,
-						job.error ? h(JobError, { job, onToast, onRetry }) : null,
+						job.error ? h(JobError, { job, onToast, onRetry, onRetryWithoutThinking }) : null,
 						job.video ? h(VideoResult, { job, onToast }) : null,
 						Array.isArray(job.images) && job.images.length > 0
 							? h(
@@ -5331,6 +5336,7 @@ const PANEL_ID = "velapi-image-go";
 						onReuseImage: actions.switchToEdit,
 						onToast: actions.toast,
 						onRetry: actions.retryJob,
+						onRetryWithoutThinking: actions.retryWithoutThinking,
 						onCancelThinking: actions.cancelThinking,
 						onRefresh: actions.reload,
 						onPreview: actions.openViewer,

@@ -266,7 +266,9 @@ function writeConvSetting(id, settings) {
 			"nav.chat": "对话生图",
 			"nav.library": "图片管理",
 			"nav.notes": "信息管理",
-			"nav.providers": "供应商管理", "nav.skills": "Skill 管理",
+			"pose.title": "动作库", "pose.search": "搜索名称 / 编号 / 分类", "pose.system": "体系", "pose.category": "分类", "pose.angle": "角度",
+			"pose.all": "全部", "pose.empty": "还没有本地动作库：把 poses.json 与 thumbs 放到素材目录的 poses 下", "pose.noMatch": "没有匹配的动作", "pose.more": "加载更多",
+			"nav.providers": "供应商管理", "nav.skills": "Skill 管理", "nav.poses": "动作库管理",
 			"nav.ps": "图片处理",
 			"nav.models": "模特素材",
 			"skill.search": "搜索技能", "skill.noMatch": "没有匹配的技能", "skill.noDesc": "（这个技能没有写描述）",
@@ -1002,7 +1004,9 @@ function writeConvSetting(id, settings) {
 			"nav.chat": "Chat",
 			"nav.library": "Library",
 			"nav.notes": "Notes",
-			"nav.providers": "Providers", "nav.skills": "Skills",
+			"pose.title": "Pose library", "pose.search": "Search name / code / category", "pose.system": "Set", "pose.category": "Category", "pose.angle": "Angle",
+			"pose.all": "All", "pose.empty": "No local pose library yet — put poses.json and thumbs under <state>/poses", "pose.noMatch": "No matching pose", "pose.more": "Load more",
+			"nav.providers": "Providers", "nav.skills": "Skills", "nav.poses": "Pose library",
 			"nav.ps": "Image tools",
 			"nav.models": "Muse assets",
 			"skill.search": "Search skills", "skill.noMatch": "No matching skill", "skill.noDesc": "(this skill has no description)",
@@ -2804,6 +2808,24 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-video-bar-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--vig-accent),var(--vig-accent-line));transition:width .45s ease;background-size:200% 100%;animation:vig-video-flow 1.6s linear infinite}
 @keyframes vig-video-flow{0%{background-position:0 0}100%{background-position:200% 0}}
 .vig-video-loading-foot{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--vig-text-muted)}
+.vig-pose-main{gap:0}
+.vig-pose-search{max-width:260px;height:28px;flex:none}
+.vig-pose-body{display:flex;gap:10px;padding:0 12px 14px;min-height:0;flex:1;overflow:hidden}
+.vig-pose-side{width:190px;flex:none;display:flex;flex-direction:column;gap:10px;overflow:auto;padding-right:4px}
+.vig-pose-group{display:flex;flex-wrap:wrap;gap:4px}
+.vig-pose-group-title{width:100%;font-size:11px;color:var(--vig-text-faint);letter-spacing:.3px;margin-bottom:2px}
+.vig-pose-chip{font:inherit;font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--vig-line);background:var(--vig-surface);color:var(--vig-text-muted);cursor:pointer;white-space:nowrap}
+.vig-pose-chip:hover{border-color:var(--vig-accent-line);color:var(--vig-text)}
+.vig-pose-chip.is-on{background:var(--vig-accent);border-color:var(--vig-accent);color:var(--vig-surface)}
+.vig-pose-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;overflow:auto;align-content:start;flex:1;padding-right:4px}
+.vig-pose-card{display:flex;flex-direction:column;gap:4px;padding:0;border:1px solid var(--vig-line);border-radius:10px;background:var(--vig-surface);overflow:hidden;cursor:zoom-in;text-align:left}
+.vig-pose-card:hover{border-color:var(--vig-accent-line);box-shadow:var(--vig-shadow)}
+.vig-pose-thumb{display:block;aspect-ratio:3/4;background:var(--vig-surface-sunken)}
+.vig-pose-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vig-pose-meta{display:flex;flex-direction:column;gap:1px;padding:5px 7px 7px;min-width:0}
+.vig-pose-name{font-size:11.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vig-pose-sub{font-size:10.5px;color:var(--vig-text-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vig-pose-more{display:flex;justify-content:center;padding:8px 0 2px}
 .vig-skill-search{max-width:200px;height:28px;flex:none}
 .vig-skill-dir{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
 .vig-skill-install{display:flex;gap:8px;align-items:center;padding:4px 12px 8px}
@@ -7546,6 +7568,68 @@ const PANEL_ID = "velapi-image-go";
 							)
 						)
 					: null
+			);
+		}
+
+		function PosesView({ state, actions }) {
+			const poses = state.poses || { items: [], total: 0, facets: { systems: [], categories: [], angles: [] } };
+			const filters = state.poseFilters || { system: "", category: "", angle: "", q: "" };
+			useEffect(() => { void actions.loadPoses(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+			return h(
+				"div",
+				{ className: "vig-main vig-pose-main" },
+				h("div", { className: "vig-toolbar" },
+					h(Icon, { name: "grid" }),
+					h("span", { className: "vig-item-title" }, t("pose.title")),
+					h("span", { className: "vig-tag" }, `${poses.total} / ${poses.all || poses.total}`),
+					h("div", { className: "vig-spacer" }),
+					h("input", {
+						className: "vig-input vig-pose-search", "data-pose-search": "1", placeholder: t("pose.search"),
+						value: filters.q, onChange: (event) => actions.setPoseFilter({ q: event.target.value })
+					})
+				),
+				h("div", { className: "vig-pose-body" },
+					h("aside", { className: "vig-pose-side" },
+						h("div", { className: "vig-pose-group" },
+							h("div", { className: "vig-pose-group-title" }, t("pose.system")),
+							h("button", { className: `vig-pose-chip${filters.system ? "" : " is-on"}`, onClick: () => actions.setPoseFilter({ system: "" }) }, t("pose.all")),
+							(poses.facets?.systems || []).map((value) => h("button", {
+								key: value, className: `vig-pose-chip${filters.system === value ? " is-on" : ""}`,
+								"data-pose-system": value, onClick: () => actions.setPoseFilter({ system: value })
+							}, value))),
+						h("div", { className: "vig-pose-group" },
+							h("div", { className: "vig-pose-group-title" }, t("pose.category")),
+							h("button", { className: `vig-pose-chip${filters.category ? "" : " is-on"}`, onClick: () => actions.setPoseFilter({ category: "" }) }, t("pose.all")),
+							(poses.facets?.categories || []).map((value) => h("button", {
+								key: value, className: `vig-pose-chip${filters.category === value ? " is-on" : ""}`,
+								onClick: () => actions.setPoseFilter({ category: value })
+							}, value))),
+						h("div", { className: "vig-pose-group" },
+							h("div", { className: "vig-pose-group-title" }, t("pose.angle")),
+							h("button", { className: `vig-pose-chip${filters.angle ? "" : " is-on"}`, onClick: () => actions.setPoseFilter({ angle: "" }) }, t("pose.all")),
+							(poses.facets?.angles || []).map((value) => h("button", {
+								key: value, className: `vig-pose-chip${filters.angle === value ? " is-on" : ""}`,
+								onClick: () => actions.setPoseFilter({ angle: value })
+							}, value)))
+					),
+					h("div", { className: "vig-pose-grid" },
+						(poses.items || []).map((item) => h("button", {
+							key: item.id, type: "button", className: "vig-pose-card", "data-pose": item.id,
+							title: `${item.name} · ${item.angle}`,
+							onClick: () => actions.openViewer([{ url: item.thumb, name: `${item.code} · ${item.name} (${item.angle})` }], 0, "library")
+						},
+							h("span", { className: "vig-pose-thumb" }, h("img", { src: item.thumb, alt: "", loading: "lazy", decoding: "async" })),
+							h("span", { className: "vig-pose-meta" },
+								h("span", { className: "vig-pose-name" }, item.name),
+								h("span", { className: "vig-pose-sub" }, `${item.code} · ${item.category} · ${item.angle}`)))),
+						(poses.items || []).length === 0
+							? h("div", { className: "vig-muted", style: { padding: "12px" } }, poses.ready === false ? t("pose.empty") : t("pose.noMatch"))
+							: null),
+					poses.total > (poses.items || []).length
+						? h("div", { className: "vig-pose-more" },
+							h("button", { className: "vig-btn", "data-pose-more": "1", onClick: () => void actions.loadMorePoses() }, t("pose.more")))
+						: null
+				)
 			);
 		}
 
@@ -13549,6 +13633,10 @@ h(
 			};
 			const [notes, setNotes] = useState([]);
 			/* 模特素材：一卡一模特，卡内固定十格。 */
+			/* 动作库 */
+			const [poses, setPoses] = useState({ items: [], total: 0, all: 0, ready: null, facets: { systems: [], categories: [], angles: [] } });
+			const [poseFilters, setPoseFilters] = useState({ system: "", category: "", angle: "", q: "" });
+			const poseQueryRef = useRef({ offset: 0, limit: 60, key: "", timer: 0 });
 			/* Skill 管理 */
 			const [skills, setSkills] = useState([]);
 			const [skillDir, setSkillDir] = useState("");
@@ -14851,6 +14939,35 @@ h(
 					}
 				},
 				/** 就地把某个供应商的思考模型定下来，并打开「思考辅助」。 */
+				loadPoses: async (append = false, nextFilters = null) => {
+					const active = nextFilters || poseFilters;
+					const query = new URLSearchParams({
+						limit: String(poseQueryRef.current.limit),
+						offset: String(append ? (poses.items || []).length : 0),
+						...(active.system ? { system: active.system } : {}),
+						...(active.category ? { category: active.category } : {}),
+						...(active.angle ? { angle: active.angle } : {}),
+						...(active.q ? { q: active.q } : {})
+					});
+					try {
+						const payload = await call(`/poses?${query.toString()}`);
+						setPoses((current) => ({
+							...payload,
+							total: Number(payload?.total ?? (payload?.items || []).length),
+							all: Number(payload?.all ?? payload?.total ?? (payload?.items || []).length),
+							items: append ? [...(current.items || []), ...(payload?.items || [])] : (payload?.items || [])
+						}));
+					} catch (error) {
+						toast(isMissingRoute(error) ? t("common.restartNeed") : String(error?.message ?? error), "err");
+					}
+				},
+				setPoseFilter: (patch) => {
+					const next = { ...poseFilters, ...patch };
+					setPoseFilters(next);
+					window.clearTimeout(poseQueryRef.current.timer);
+					poseQueryRef.current.timer = window.setTimeout(() => { void actions.loadPoses(false, next); }, 180);
+				},
+				loadMorePoses: async () => { await actions.loadPoses(true); },
 				loadSkills: async () => {
 					try {
 						const payload = await call("/skills");
@@ -15146,6 +15263,7 @@ h(
 
 			const state = {
 				skills, skillDir, skillUrl, skillBusy,
+				poses, poseFilters, posesReady: Boolean(poses.ready),
 				config,
 				providers,
 				library, libraryTotal, libraryLoadingMore, storageBusy:storageMoveLock.busy,
@@ -15194,6 +15312,7 @@ h(
 				{ id: "ps", icon: "crop", label: t("nav.ps") },
 				{ id: "models", icon: "user", label: t("nav.models") },
 				{ id: "providers", icon: "provider", label: t("nav.providers") },
+				{ id: "poses", icon: "grid", label: t("nav.poses") },
 				{ id: "skills", icon: "sticky", label: t("nav.skills") }
 			];
 
@@ -15208,9 +15327,11 @@ h(
 								? h(PsView, { state, actions, initialUrl: psImage, onConsumeInitialUrl: actions.clearPsImage })
 								: view === "models"
 								? h(ModelsView, { state, actions })
-								: view === "skills"
-									? h(SkillsView, { state, actions })
-									: h(ProvidersView, { state, actions });
+								: view === "poses"
+									? h(PosesView, { state, actions })
+									: view === "skills"
+										? h(SkillsView, { state, actions })
+										: h(ProvidersView, { state, actions });
 
 			return h(FeedbackContext?.Provider || react.Fragment, FeedbackContext ? {value:toasts} : null, h(
 				"div",
@@ -16115,6 +16236,7 @@ h(
 		// 不需要起 dsh 就能看设计效果。宿主加载时不会碰这个字段。
 		exports.__internals = {
 			Workbench,
+			PosesView,
 			SkillsView,
 			VideoProgressCard,
 			JobTurn,

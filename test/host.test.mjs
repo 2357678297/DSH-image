@@ -361,6 +361,24 @@ await new Promise((resolve) => catalogServer.close(resolve));
     check("POST /skills/remove 缺失时 404", missing.status === 404 && missing.body?.code === "skill_missing");
   }
 
+  // 动作库：本地索引 + 缩略图静态服务
+  {
+    const posesDir = path.join(stateDir, "poses");
+    fs.mkdirSync(path.join(posesDir, "thumbs"), { recursive: true });
+    fs.writeFileSync(path.join(posesDir, "poses.json"), JSON.stringify([
+      { id: "pose_a", system: "全身单人・标准系", code: "P001", category: "站姿", name: "S形站姿", angle: "正面", thumb: "/api/velapi-image-go/pose/thumb/pose_a.jpg" },
+      { id: "pose_b", system: "上半身单人", code: "P002", category: "坐姿", name: "托腮", angle: "侧面", thumb: "/api/velapi-image-go/pose/thumb/pose_b.jpg" }
+    ]), "utf8");
+    fs.writeFileSync(path.join(posesDir, "thumbs", "pose_a.jpg"), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    const list = await call("/poses?limit=10");
+    check("GET /poses 返回条目与筛选面", list.status === 200 && list.body?.total === 2 && (list.body?.facets?.systems || []).length === 2, JSON.stringify({ total: list.body?.total }));
+    const filtered = await call(`/poses?system=${encodeURIComponent("上半身单人")}`);
+    check("GET /poses 按体系筛选", filtered.body?.total === 1 && filtered.body?.items?.[0]?.id === "pose_b", JSON.stringify(filtered.body?.items?.map((i) => i.id)));
+    const thumb = await getWithRetry(`${origin}/api/velapi-image-go/pose/thumb/pose_a.jpg`);
+    const missingThumb = await getWithRetry(`${origin}/api/velapi-image-go/pose/thumb/nope.jpg`);
+    check("GET /pose/thumb 只有本地存在的图才给", thumb.status === 200 && missingThumb.status === 404);
+  }
+
   const reordered = await call("/muses/order", { method: "POST", body: { ids: [modelId] } });
   check("POST /muses/order 保存卡片顺序", reordered.status === 200 && Array.isArray(reordered.body.items));
   const noOrder = await call("/muses/order", { method: "POST", body: { ids: [] } });

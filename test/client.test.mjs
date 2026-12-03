@@ -666,9 +666,9 @@ const PRESETS = [
     ids.join(" ")
   );
   check("每个动作都有图标和中英文案", ui.PS_TOOLS.every((item) => item.icon && text(`ps.tool.${item.id}`) && text(`ps.tool.${item.id}`) !== `ps.tool.${item.id}`));
-  check("左侧导航七项齐全（含模特素材与 Skill 管理）", ["对话生图", "图片管理", "信息管理", "图片处理", "模特素材", "供应商管理", "Skill 管理"].every((label) => chat.includes(label)));
+  check("左侧导航八项齐全（含模特素材、动作库与 Skill 管理）", ["对话生图", "图片管理", "信息管理", "图片处理", "模特素材", "供应商管理", "动作库管理", "Skill 管理"].every((label) => chat.includes(label)));
   // 只数 DOM 里的 class（CSS 里同名字符串也算「出现」，会把计数搅乱）
-  check("导航项是七的倍数（每个落点各渲染一份）", (chat.match(/class="vig-nav-item/g) || []).length % 7 === 0, String((chat.match(/class="vig-nav-item/g) || []).length));
+  check("导航项是七的倍数（每个落点各渲染一份）", (chat.match(/class="vig-nav-item/g) || []).length % 8 === 0, String((chat.match(/class="vig-nav-item/g) || []).length));
 
   const tiles = ui.psSplitTiles(120, 80, 3, 2);
   check("切割 3×2 = 6 块且面积铺满", tiles.length === 6 && tiles.reduce((sum, item) => sum + item.w * item.h, 0) === 120 * 80);
@@ -3737,6 +3737,27 @@ check(
     /item\.startsWith\("data:video\/"\)\)\)/.test(SOURCE) &&
     /bodyBytes > 8 \* 1024 \* 1024/.test(SOURCE) &&
     /chat\.submitNetwork/.test(SOURCE)
+);
+check(
+  "动作库页：筛选面 + 卡片网格 + 计数（临摹原站排版）",
+  (() => {
+    const html = renderToStaticMarkup(React.createElement(ui.PosesView, {
+      state: {
+        poses: {
+          ready: true, total: 2, all: 1439,
+          facets: { systems: ["全身单人・标准系", "上半身单人"], categories: ["站姿"], angles: ["正面"] },
+          items: [
+            { id: "pose_a", system: "全身单人・标准系", code: "P001", category: "站姿", name: "S形站姿", angle: "正面", thumb: "/api/velapi-image-go/pose/thumb/pose_a.jpg" },
+            { id: "pose_b", system: "上半身单人", code: "P002", category: "坐姿", name: "托腮", angle: "侧面", thumb: "/api/velapi-image-go/pose/thumb/pose_b.jpg" }
+          ]
+        },
+        poseFilters: { system: "", category: "", angle: "", q: "" }
+      },
+      actions: { loadPoses: () => {}, setPoseFilter: () => {}, loadMorePoses: () => {}, openViewer: () => {} }
+    }));
+    return html.includes('data-pose="pose_a"') && html.includes('data-pose="pose_b"') &&
+      /2 \/ 1439/.test(html) && html.includes("全身单人・标准系") && html.includes("S形站姿");
+  })()
 );
 check(
   "思考失败卡上能「跳过思考直接生成」（不让人卡在思考上）",

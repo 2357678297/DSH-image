@@ -2858,6 +2858,9 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-pose-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vig-plan-card{display:flex;flex-direction:column;gap:8px;margin:10px 0;padding:12px 14px;border:1px solid var(--vig-accent-line);border-radius:12px;background:var(--vig-surface-soft)}
 .vig-plan-head{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
+.vig-plan-files{display:flex;gap:6px;flex-wrap:wrap}
+.vig-plan-file{width:56px;height:56px;border-radius:8px;overflow:hidden;border:1px solid var(--vig-line);background:var(--vig-surface-sunken);display:block}
+.vig-plan-file img,.vig-plan-file video{width:100%;height:100%;object-fit:cover;display:block}
 .vig-plan-label{font-size:11px;color:var(--vig-text-faint);letter-spacing:.3px}
 .vig-plan-text{width:100%;min-height:96px;resize:vertical;padding:8px 10px;border:1px solid var(--vig-line);border-radius:8px;background:var(--vig-surface);color:var(--vig-text);font:inherit;font-size:12.5px;line-height:1.6}
 .vig-plan-note{font-size:11.5px;color:var(--vig-text-muted)}
@@ -5204,6 +5207,15 @@ const PANEL_ID = "velapi-image-go";
 		/** 创作流程里的「思考结果」卡：可编辑提示词，然后执行 / 用原文 / 丢弃。 */
 		function PlanCard({ plan, draft, actions }) {
 			return h("div", { className: "vig-plan-card", "data-plan-card": "1" },
+				plan.attachments?.items?.length
+					? h("div", { className: "vig-plan-files" },
+						plan.attachments.items.map((item, index) => h("span", {
+							key: `${index}-${item.url}`, className: "vig-plan-file", title: item.name || item.url, "data-plan-file": item.kind
+						},
+							item.kind === "video"
+								? h("video", { src: item.url, muted: true, playsInline: true, preload: "metadata" })
+								: h("img", { src: item.url, alt: "" }))))
+					: null,
 				h("div", { className: "vig-plan-head" },
 					h(Icon, { name: "spark", size: 14 }),
 					h("span", null, t("plan.title")),
@@ -14436,7 +14448,14 @@ h(
 							summary: plan?.summary || "",
 							thinkingModel: plan?.thinkingModel || "",
 							body: finalBody,
-							attachments: { refs: urls.length, videos: videoUrls.length },
+							attachments: {
+								refs: urls.length,
+								videos: videoUrls.length,
+								items: [
+									...urls.map((url) => ({ kind: "image", url })),
+									...videoUrls.map((url) => ({ kind: "video", url }))
+								]
+							},
 							createdAt: new Date().toISOString()
 						});
 						return;

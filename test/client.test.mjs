@@ -3744,7 +3744,7 @@ check(
   "思考结果卡：可编辑提示词 + 三条动作 + 显示随请求附件数（中英文都可）",
   (() => {
     const html = renderToStaticMarkup(React.createElement(ui.PlanCard, {
-      plan: { id: "p1", conversationId: "c1", originalPrompt: "原始要求", prompt: "改写后的提示词内容", summary: "一句概括", thinkingModel: "gemini-3.8-flash", attachments: { refs: 2, videos: 1 }, body: {} },
+      plan: { id: "p1", conversationId: "c1", originalPrompt: "原始要求", prompt: "改写后的提示词内容", summary: "一句概括", thinkingModel: "gemini-3.8-flash", attachments: { refs: 2, videos: 1, items: [{ kind: "image", url: "/a.png" }, { kind: "video", url: "/v.mp4" }] }, body: {} },
       draft: null,
       actions: { executePlan: () => {}, discardPlan: () => {}, setPlanDraft: () => {} }
     }));
@@ -3752,7 +3752,7 @@ check(
     return hasText('data-plan-card="1"') && hasText("改写后的提示词内容") &&
       hasText('data-plan-prompt="1"') && hasText('data-plan-run="1"') &&
       hasText('data-plan-original="1"') && hasText('data-plan-discard="1"') &&
-      hasText("2") && hasText("1");
+      hasText("2") && hasText("1") && hasText('data-plan-file="video"') && hasText('data-plan-file="image"');
   })()
 );
 

@@ -624,7 +624,8 @@ const mockServer = http.createServer((request, response) => {
             ? JSON.stringify({
                 created: Math.floor(Date.now() / 1000),
                 data: [
-                  {
+
+  {
                     b64_json: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
                     revised_prompt: "上游改过的那句留痕提示词"
                   }
@@ -1046,7 +1047,55 @@ mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_g
     await saveMockProvider({ id: mockProvider.id, routeOverrides: "" });
   }
 
-  /* 只带视频、客户端却标了 mode=edit：不能按图生图校验 */
+                    /* 视频附件按原件送进思考请求（不抽帧） */
+  {
+    const wire = [];
+    const videoMock = http.createServer((request, response) => {
+      let body = "";
+      request.on("data", (chunk) => { body += chunk; });
+      request.on("end", () => {
+        wire.push({ url: request.url, body });
+        const done = (payload) => { response.writeHead(200, { "content-type": "application/json" }); response.end(JSON.stringify(payload)); };
+        if (String(request.url).endsWith("/chat/completions")) return done({ choices: [{ message: { content: JSON.stringify({ prompt: "照视频做", summary: "已看视频" }) }, finish_reason: "stop" }] });
+        return done({ data: [{ url: "https://cdn.example.com/out.png" }] });
+      });
+    });
+    await new Promise((resolve) => videoMock.listen(0, "127.0.0.1", resolve));
+    const videoBase = `http://127.0.0.1:${videoMock.address().port}/v1`;
+    const clip = path.join(stateDir, "uploads", "clip-native.mp4");
+    fs.mkdirSync(path.dirname(clip), { recursive: true });
+    fs.writeFileSync(clip, Buffer.from([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50, 0, 0, 0, 0]));
+    const saved = await call("/providers", { method: "POST", body: {
+      name: "原生视频", baseUrl: videoBase, apiKey: "sk-mock", models: [mockProvider.models[0], "mock-chat"],
+      modelMeta: { "mock-chat": { kind: "chat" } },
+      thinkingModel: "mock-chat", thinkingProviderId: ""
+    } });
+    const providerId = saved.body?.item?.id;
+    const created = await call("/generate", { method: "POST", body: {
+      providerId, model: mockProvider.models[0], prompt: "参考这个视频", thinking: true, size: "1024x1024", n: 1,
+      endpoint: "videos_generations",
+      videos: ["/api/velapi-image-go/upload/clip-native.mp4"]
+    } });
+    let job = null;
+    for (let i = 0; i < 120; i += 1) {
+      job = (await call(`/job?id=${encodeURIComponent(created.body?.job?.id || "")}`)).body?.job ?? job;
+      if (job && !["queued", "running"].includes(job.status)) break;
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    }
+    const thinkHit = wire.find((hit) => hit.url.endsWith("/chat/completions") && hit.body.includes("参考这个视频"));
+    const parsed = thinkHit ? JSON.parse(thinkHit.body) : null;
+    const parts = parsed?.messages?.[1]?.content || [];
+    check(
+      "视频附件按原件（video_url）进入思考请求，不抽帧",
+      parts.filter((part) => part?.type === "video_url").length === 1 &&
+        parts.every((part) => part?.type !== "video_url" || /^data:video\//.test(String(part.video_url?.url || ""))),
+      JSON.stringify({ types: parts.map((part) => part?.type), wire: wire.map((hit) => hit.url), job: { status: job?.status, thinking: job?.thinkingStatus, err: String(job?.thinkingError || job?.error || "").slice(0, 120), videos: job?.videos, videoNote: job?.videoNote } })
+    );
+    if (providerId) await call("/providers/delete", { method: "POST", body: { id: providerId } });
+    await new Promise((resolve) => videoMock.close(resolve));
+  }
+
+/* 只带视频、客户端却标了 mode=edit：不能按图生图校验 */
   {
     mockHits.length = 0;
     const onlyVideo = await runMockJob("只有视频的编辑模式", { videos: [refUrl], mode: "edit", endpoint: "videos_generations" });

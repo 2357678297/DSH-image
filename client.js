@@ -2820,7 +2820,8 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-pose-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;overflow:auto;align-content:start;flex:1;padding-right:4px}
 .vig-pose-card{display:flex;flex-direction:column;gap:4px;padding:0;border:1px solid var(--vig-line);border-radius:10px;background:var(--vig-surface);overflow:hidden;cursor:zoom-in;text-align:left}
 .vig-pose-card:hover{border-color:var(--vig-accent-line);box-shadow:var(--vig-shadow)}
-.vig-pose-thumb{display:block;aspect-ratio:3/4;background:var(--vig-surface-sunken)}
+.vig-pose-thumb{position:relative;display:block;aspect-ratio:3/4;background:var(--vig-surface-sunken)}
+.vig-pose-hd{position:absolute;right:4px;bottom:4px;padding:1px 5px;border-radius:5px;background:rgba(11,11,12,.66);color:#fff;font-size:10px;line-height:1.5}
 .vig-pose-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .vig-pose-meta{display:flex;flex-direction:column;gap:1px;padding:5px 7px 7px;min-width:0}
 .vig-pose-name{font-size:11.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -7616,9 +7617,11 @@ const PANEL_ID = "velapi-image-go";
 						(poses.items || []).map((item) => h("button", {
 							key: item.id, type: "button", className: "vig-pose-card", "data-pose": item.id,
 							title: `${item.name} · ${item.angle}`,
-							onClick: () => actions.openViewer([{ url: item.thumb, name: `${item.code} · ${item.name} (${item.angle})` }], 0, "library")
+							onClick: () => actions.openViewer([{ url: item.orig || item.thumb, name: `${item.code} · ${item.name} (${item.angle})` }], 0, "library")
 						},
-							h("span", { className: "vig-pose-thumb" }, h("img", { src: item.thumb, alt: "", loading: "lazy", decoding: "async" })),
+							h("span", { className: "vig-pose-thumb" },
+								h("img", { src: item.thumb, alt: "", loading: "lazy", decoding: "async" }),
+								item.orig ? h("span", { className: "vig-pose-hd" }, "原图") : null),
 							h("span", { className: "vig-pose-meta" },
 								h("span", { className: "vig-pose-name" }, item.name),
 								h("span", { className: "vig-pose-sub" }, `${item.code} · ${item.category} · ${item.angle}`)))),

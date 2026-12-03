@@ -365,6 +365,7 @@ await new Promise((resolve) => catalogServer.close(resolve));
   {
     const posesDir = path.join(stateDir, "poses");
     fs.mkdirSync(path.join(posesDir, "thumbs"), { recursive: true });
+    fs.mkdirSync(path.join(posesDir, "orig"), { recursive: true });
     fs.writeFileSync(path.join(posesDir, "poses.json"), JSON.stringify([
       { id: "pose_a", system: "全身单人・标准系", code: "P001", category: "站姿", name: "S形站姿", angle: "正面", thumb: "/api/velapi-image-go/pose/thumb/pose_a.jpg" },
       { id: "pose_b", system: "上半身单人", code: "P002", category: "坐姿", name: "托腮", angle: "侧面", thumb: "/api/velapi-image-go/pose/thumb/pose_b.jpg" }
@@ -374,6 +375,10 @@ await new Promise((resolve) => catalogServer.close(resolve));
     check("GET /poses 返回条目与筛选面", list.status === 200 && list.body?.total === 2 && (list.body?.facets?.systems || []).length === 2, JSON.stringify({ total: list.body?.total }));
     const filtered = await call(`/poses?system=${encodeURIComponent("上半身单人")}`);
     check("GET /poses 按体系筛选", filtered.body?.total === 1 && filtered.body?.items?.[0]?.id === "pose_b", JSON.stringify(filtered.body?.items?.map((i) => i.id)));
+    fs.writeFileSync(path.join(posesDir, "orig", "pose_a.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    const orig = await getWithRetry(`${origin}/api/velapi-image-go/pose/orig/pose_a.png`);
+    const origMissing = await getWithRetry(`${origin}/api/velapi-image-go/pose/orig/nope.png`);
+    check("GET /pose/orig 原图本地服务（缺图 404）", orig.status === 200 && origMissing.status === 404);
     const thumb = await getWithRetry(`${origin}/api/velapi-image-go/pose/thumb/pose_a.jpg`);
     const missingThumb = await getWithRetry(`${origin}/api/velapi-image-go/pose/thumb/nope.jpg`);
     check("GET /pose/thumb 只有本地存在的图才给", thumb.status === 200 && missingThumb.status === 404);

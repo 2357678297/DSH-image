@@ -276,7 +276,7 @@ function writeConvSetting(id, settings) {
 			"nav.ps": "图片处理",
 			"nav.models": "模特素材",
 			"skill.search": "搜索技能", "skill.noMatch": "没有匹配的技能", "skill.noDesc": "（这个技能没有写描述）",
-			"skill.title": "Skill 管理", "skill.hint": "列在 ~/.dsh/skills 下的技能；可从 GitHub 仓库一键安装（读 SKILL.md）。",
+			"skill.title": "Skill 管理", "skill.hint": "工作台自己的技能目录（素材目录下的 skills，与 DSH 的 ~/.dsh/skills 分开）；可从 GitHub 仓库一键安装（读 SKILL.md）。",
 			"skill.install": "安装", "skill.url": "仓库地址（https://github.com/owner/repo）", "skill.empty": "还没有安装任何 Skill",
 			"skill.remove": "删除", "skill.installed": "已安装 {name}", "skill.removed": "已删除 {name}", "skill.dir": "目录",
 			"muse.title": "模特素材",
@@ -7822,7 +7822,15 @@ const PANEL_ID = "velapi-image-go";
 				),
 				h("p", { className: "vig-muted vig-skill-hint" }, t("skill.hint")),
 				items.length === 0
-					? h("div", { className: "vig-skill-empty" }, t("skill.empty"))
+					? h("div", { className: "vig-skill-empty" },
+						h("div", null, t("skill.empty")),
+						(state.dshSkills || []).length
+							? h("div", { className: "vig-skill-import" },
+								h("span", { className: "vig-muted" }, t("skill.importHint")),
+								(state.dshSkills || []).slice(0, 6).map((name) => h("button", {
+									key: name, className: "vig-mini", "data-skill-import": name, onClick: () => void actions.importSkill(name)
+								}, `+ ${name}`)))
+							: null)
 					: shown.length === 0
 						? h("div", { className: "vig-skill-empty" }, t("skill.noMatch"))
 						: h("div", { className: "vig-skill-grid" },
@@ -13812,6 +13820,7 @@ h(
 			const [skills, setSkills] = useState([]);
 			const [skillDir, setSkillDir] = useState("");
 			const [skillUrl, setSkillUrl] = useState("");
+			const [skillDsh, setSkillDsh] = useState([]);
 			const [skillBusy, setSkillBusy] = useState(false);
 			const [models, setModels] = useState([]);
 			/* 从结果卡「加入模特」带过来的图：{ assetId, name, url } */
@@ -15206,10 +15215,24 @@ h(
 					}
 				},
 				loadMorePoses: async () => { await actions.loadPoses(true); },
+				/** 把 DSH 目录里的某个技能搬到工作台（一次一个）。 */
+				importSkill: async (name) => {
+					setSkillBusy(true);
+					try {
+						await call("/skills/import", { method: "POST", body: { name } });
+						toast(t("skill.imported", { name }));
+						await actions.loadSkills();
+					} catch (error) {
+						toast(String(error?.message ?? error), "err");
+					} finally {
+						setSkillBusy(false);
+					}
+				},
 				loadSkills: async () => {
 					try {
 						const payload = await call("/skills");
 						setSkills(payload.items || []);
+						setSkillDsh(payload.dshSkills || []);
 						setSkillDir(payload.dir || "");
 					} catch (error) {
 						toast(isMissingRoute(error) ? t("common.restartNeed") : String(error?.message ?? error), "err");
@@ -15500,7 +15523,7 @@ h(
 			}, [config.defaultModel, config.defaultEndpoint, providers, protocols]); // eslint-disable-line react-hooks/exhaustive-deps
 
 			const state = {
-				skills, skillDir, skillUrl, skillBusy,
+				skills, skillDir, skillUrl, skillBusy, dshSkills: skillDsh || [],
 				poseGroups, poseFilters, posesReady: Boolean(poseGroups.ready),
 				pendingPlan, planDraft,
 				config,

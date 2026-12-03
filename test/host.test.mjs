@@ -342,7 +342,7 @@ await new Promise((resolve) => catalogServer.close(resolve));
   // Skill 管理：列目录 / 拒非法地址 / 拒缺失的 Skill
   {
     const list = await call("/skills");
-    check("GET /skills 列出目录与条目", list.status === 200 && typeof list.body?.dir === "string" && Array.isArray(list.body?.items), JSON.stringify({ dir: list.body?.dir, n: list.body?.items?.length }));
+    check("GET /skills 列出目录与条目", list.status === 200 && typeof list.body?.dir === "string" && Array.isArray(list.body?.items), JSON.stringify({ status: list.status, body: list.body }));
     // 描述里的占位乱码要清掉（[???]、[DOCUMENTATION ONLY] 这些）
     {
       const dir = list.body.dir;
@@ -353,6 +353,19 @@ await new Promise((resolve) => catalogServer.close(resolve));
       const item = (after.body?.items || []).find((row) => row.name === "zz-desc-probe");
       check("技能描述清掉 [???]/[DOCUMENTATION ONLY] 这类占位", item?.description === "正常描述在这里", JSON.stringify(item?.description));
       fs.rmSync(probe, { recursive: true, force: true });
+    }
+
+    // 技能目录必须是工作台自己的（不能是 ~/.dsh/skills）
+    {
+      const listed = await call("/skills");
+      const expected = path.join(stateDir, "skills");
+      check(
+        "Skill 目录独立：走素材目录下的 skills，并给出可导入的 DSH 技能名",
+        listed.status === 200 && listed.body?.dir === expected && Array.isArray(listed.body?.dshSkills),
+        JSON.stringify({ dir: listed.body?.dir, expected })
+      );
+      const badImport = await call("/skills/import", { method: "POST", body: { name: "../etc" } });
+      check("导入接口拒绝非法技能名", badImport.status === 400 && badImport.body?.code === "invalid_skill_name");
     }
 
     const badUrl = await call("/skills/install", { method: "POST", body: { url: "https://example.com/x/y" } });

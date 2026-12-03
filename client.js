@@ -269,6 +269,7 @@ function writeConvSetting(id, settings) {
 			"nav.providers": "供应商管理", "nav.skills": "Skill 管理",
 			"nav.ps": "图片处理",
 			"nav.models": "模特素材",
+			"skill.search": "搜索技能", "skill.noMatch": "没有匹配的技能", "skill.noDesc": "（这个技能没有写描述）",
 			"skill.title": "Skill 管理", "skill.hint": "列在 ~/.dsh/skills 下的技能；可从 GitHub 仓库一键安装（读 SKILL.md）。",
 			"skill.install": "安装", "skill.url": "仓库地址（https://github.com/owner/repo）", "skill.empty": "还没有安装任何 Skill",
 			"skill.remove": "删除", "skill.installed": "已安装 {name}", "skill.removed": "已删除 {name}", "skill.dir": "目录",
@@ -1004,6 +1005,7 @@ function writeConvSetting(id, settings) {
 			"nav.providers": "Providers", "nav.skills": "Skills",
 			"nav.ps": "Image tools",
 			"nav.models": "Muse assets",
+			"skill.search": "Search skills", "skill.noMatch": "No matching skill", "skill.noDesc": "(this skill has no description)",
 			"skill.title": "Skills", "skill.hint": "Skills under ~/.dsh/skills; install from a GitHub repo (reads SKILL.md).",
 			"skill.install": "Install", "skill.url": "Repo URL (https://github.com/owner/repo)", "skill.empty": "No skill installed yet",
 			"skill.remove": "Remove", "skill.installed": "Installed {name}", "skill.removed": "Removed {name}", "skill.dir": "Folder",
@@ -2802,6 +2804,20 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-video-bar-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--vig-accent),var(--vig-accent-line));transition:width .45s ease;background-size:200% 100%;animation:vig-video-flow 1.6s linear infinite}
 @keyframes vig-video-flow{0%{background-position:0 0}100%{background-position:200% 0}}
 .vig-video-loading-foot{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--vig-text-muted)}
+.vig-skill-search{max-width:200px;height:28px;flex:none}
+.vig-skill-dir{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.vig-skill-install{display:flex;gap:8px;align-items:center;padding:4px 12px 8px}
+.vig-skill-install .vig-input{flex:1;min-width:0;height:30px;padding:0 10px;border:1px solid var(--vig-line);border-radius:8px;background:var(--vig-surface)}
+.vig-skill-install .vig-input:focus{border-color:var(--vig-accent)}
+.vig-skill-hint{margin:0 12px 10px;font-size:11.5px}
+.vig-skill-empty{padding:16px 14px;font-size:12.5px;color:var(--vig-text-faint)}
+.vig-skill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;padding:0 12px 14px;align-content:start}
+.vig-skill-card{display:flex;flex-direction:column;gap:5px;padding:9px 10px;border:1px solid var(--vig-line);border-radius:10px;background:var(--vig-surface);min-width:0}
+.vig-skill-card:hover{border-color:var(--vig-accent-line);background:var(--vig-surface-soft)}
+.vig-skill-head{display:flex;align-items:center;gap:6px;min-width:0}
+.vig-skill-name{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.vig-skill-desc{font-size:11.5px;line-height:1.55;color:var(--vig-text-muted);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vig-skill-desc.is-empty{color:var(--vig-text-faint);font-style:italic}
 .vig-plan{width:min(720px,100%)}
 .vig-plan-summary{margin:2px 0 8px;font-size:12px;line-height:1.6;color:var(--vig-text-muted);overflow-wrap:anywhere}
 .vig-plan-text{width:100%;resize:vertical;min-height:150px;font-size:12.5px;line-height:1.65;font-family:inherit}
@@ -7534,7 +7550,12 @@ const PANEL_ID = "velapi-image-go";
 		}
 
 		function SkillsView({ state, actions }) {
+			const [query, setQuery] = useState("");
 			const items = state.skills || [];
+			const keyword = query.trim().toLowerCase();
+			const shown = keyword
+				? items.filter((item) => `${item.name} ${item.description}`.toLowerCase().includes(keyword))
+				: items;
 			useEffect(() => { void actions.loadSkills(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 			return h(
 				"div",
@@ -7542,8 +7563,13 @@ const PANEL_ID = "velapi-image-go";
 				h("div", { className: "vig-toolbar" },
 					h(Icon, { name: "sticky" }),
 					h("span", { className: "vig-item-title" }, t("skill.title")),
+					h("span", { className: "vig-tag", "data-skill-count": String(items.length) }, `${items.length}`),
 					h("div", { className: "vig-spacer" }),
-					state.skillDir ? h("span", { className: "vig-muted", title: state.skillDir }, `${t("skill.dir")}：${state.skillDir}`) : null
+					h("input", {
+						className: "vig-input vig-skill-search", "data-skill-search": "1", placeholder: t("skill.search"),
+						value: query, onChange: (event) => setQuery(event.target.value)
+					}),
+					state.skillDir ? h("span", { className: "vig-muted vig-skill-dir", title: state.skillDir }, `${t("skill.dir")}：${state.skillDir}`) : null
 				),
 				h("div", { className: "vig-skill-install" },
 					h("input", {
@@ -7551,19 +7577,27 @@ const PANEL_ID = "velapi-image-go";
 						onChange: (event) => actions.setSkillUrl(event.target.value),
 						onKeyDown: (event) => { if (event.key === "Enter") void actions.installSkill(); }
 					}),
-					h("button", { className: "vig-btn is-primary", "data-skill-install": "1", disabled: state.skillBusy, onClick: () => void actions.installSkill() }, state.skillBusy ? t("common.loading") : t("skill.install"))
+					h("button", { className: "vig-btn is-primary", "data-skill-install": "1", disabled: state.skillBusy, onClick: () => void actions.installSkill() },
+						state.skillBusy ? t("common.loading") : t("skill.install"))
 				),
-				h("p", { className: "vig-muted", style: { fontSize: 12, margin: "0 12px 8px" } }, t("skill.hint")),
+				h("p", { className: "vig-muted vig-skill-hint" }, t("skill.hint")),
 				items.length === 0
-					? h("div", { className: "vig-muted", style: { padding: "8px 14px" } }, t("skill.empty"))
-					: h("div", { className: "vig-skill-list" }, items.map((item) => h("div", { className: "vig-skill-item", key: item.name, "data-skill": item.name },
-						h("div", { className: "vig-skill-name" },
-							h("span", null, item.name),
-							item.hasSkillFile ? null : h("span", { className: "vig-tag" }, "no SKILL.md")),
-						item.description ? h("div", { className: "vig-skill-desc" }, item.description) : null,
-						h("div", { className: "vig-skill-acts" },
-							h("button", { className: "vig-mini is-danger", "data-skill-remove": item.name, onClick: () => void actions.removeSkill(item.name) }, t("skill.remove")))
-					)))
+					? h("div", { className: "vig-skill-empty" }, t("skill.empty"))
+					: shown.length === 0
+						? h("div", { className: "vig-skill-empty" }, t("skill.noMatch"))
+						: h("div", { className: "vig-skill-grid" },
+							shown.map((item) => h("div", { className: "vig-skill-card", key: item.name, "data-skill": item.name },
+								h("div", { className: "vig-skill-head" },
+									h("span", { className: "vig-skill-name", title: item.name }, item.name),
+									item.hasSkillFile ? null : h("span", { className: "vig-tag" }, "no SKILL.md"),
+									h("div", { className: "vig-spacer" }),
+									h("button", {
+										className: "vig-mini is-danger", "data-skill-remove": item.name, title: t("skill.remove"),
+										onClick: () => void actions.removeSkill(item.name)
+									}, h(Icon, { name: "trash", size: 12 }))),
+								item.description
+									? h("div", { className: "vig-skill-desc", title: item.description }, item.description)
+									: h("div", { className: "vig-skill-desc is-empty" }, t("skill.noDesc")))))
 			);
 		}
 

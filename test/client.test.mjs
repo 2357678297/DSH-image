@@ -3739,6 +3739,15 @@ check(
     /chat\.submitNetwork/.test(SOURCE)
 );
 check(
+  "动作库卡片结构：主图容器带比例、角度条 5 格、卡片不被压扁",
+  /\.vig-pose-shot\{[^}]*aspect-ratio:3\/4/.test(SOURCE) &&
+    /\.vig-pose-shot\{[^}]*width:100%/.test(SOURCE) &&
+    /\.vig-pose-open\{position:absolute;inset:0/.test(SOURCE) &&
+    /\.vig-pose-grid\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(168px,1fr\)\)/.test(SOURCE) &&
+    /\.vig-nav-item\{white-space:nowrap\}/.test(SOURCE) &&
+    !/\.vig-pose-thumb\{/.test(SOURCE)
+);
+check(
   "动作库页（分组版）：体系计数、角度条、卡片与 18+ 分流",
   (() => {
     const base = {

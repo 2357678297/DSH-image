@@ -2829,8 +2829,8 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-pose-angle{font:inherit;font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--vig-line);background:var(--vig-surface);color:var(--vig-text-muted);cursor:pointer}
 .vig-pose-angle.is-on{background:var(--vig-accent);border-color:var(--vig-accent);color:var(--vig-surface)}
 .vig-pose-reset{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--vig-line);background:var(--vig-surface);color:var(--vig-text-muted);cursor:pointer}
-.vig-pose-shot{position:relative;aspect-ratio:3/4;background:var(--vig-surface-sunken);overflow:hidden}
-.vig-pose-open{display:block;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
+.vig-pose-shot{position:relative;width:100%;aspect-ratio:3/4;max-height:320px;background:var(--vig-surface-sunken);overflow:hidden}
+.vig-pose-open{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
 .vig-pose-open img{width:100%;height:100%;object-fit:cover;display:block}
 .vig-pose-code{position:absolute;left:6px;top:6px;z-index:1;padding:1px 6px;border-radius:6px;background:rgba(11,11,12,.72);color:#fff;font-size:10.5px;font-weight:600;letter-spacing:.3px}
 .vig-pose-angle-tag{position:absolute;right:6px;top:6px;z-index:1;font-size:10.5px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
@@ -2839,29 +2839,29 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-pose-line{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--vig-text-faint);padding:0 7px}
 .vig-pose-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:4px 7px 7px}
 .vig-pose-mini{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px;border:1px solid transparent;border-radius:6px;background:var(--vig-surface-sunken);cursor:pointer;overflow:hidden}
-.vig-pose-mini img{width:100%;height:34px;object-fit:cover;border-radius:3px;display:block}
+.vig-pose-mini img{width:100%;height:30px;object-fit:cover;border-radius:3px;display:block}
 .vig-pose-mini span{font-size:9px;color:var(--vig-text-faint);line-height:1.2}
 .vig-pose-mini.is-on{border-color:var(--vig-accent);background:var(--vig-accent-soft)}
 .vig-pose-mini.is-empty{opacity:.35;cursor:default}
-.vig-pose-main{gap:0}
-.vig-pose-search{max-width:260px;height:28px;flex:none}
 .vig-pose-body{display:flex;gap:10px;padding:0 12px 14px;min-height:0;flex:1;overflow:hidden}
+.vig-pose-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;overflow:auto;align-content:start;flex:1;padding-right:4px;min-width:0}
+.vig-pose-card{display:flex;flex-direction:column;gap:4px;min-width:0;padding:0;border:1px solid var(--vig-line);border-radius:10px;background:var(--vig-surface);overflow:hidden}
+.vig-pose-card:hover{border-color:var(--vig-accent-line)}
+.vig-pose-more{grid-column:1/-1;display:flex;justify-content:center;padding:8px 0 2px}
+.vig-pose-line{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--vig-text-faint);padding:0 7px;overflow:hidden}
+.vig-pose-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vig-pose-main{gap:0}
+.vig-nav-item{white-space:nowrap}
+.vig-pose-search{max-width:260px;height:28px;flex:none}
 .vig-pose-side{width:190px;flex:none;display:flex;flex-direction:column;gap:10px;overflow:auto;padding-right:4px}
 .vig-pose-group{display:flex;flex-wrap:wrap;gap:4px}
 .vig-pose-group-title{width:100%;font-size:11px;color:var(--vig-text-faint);letter-spacing:.3px;margin-bottom:2px}
 .vig-pose-chip{font:inherit;font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--vig-line);background:var(--vig-surface);color:var(--vig-text-muted);cursor:pointer;white-space:nowrap}
 .vig-pose-chip:hover{border-color:var(--vig-accent-line);color:var(--vig-text)}
 .vig-pose-chip.is-on{background:var(--vig-accent);border-color:var(--vig-accent);color:var(--vig-surface)}
-.vig-pose-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;overflow:auto;align-content:start;flex:1;padding-right:4px}
-.vig-pose-card{display:flex;flex-direction:column;gap:4px;padding:0;border:1px solid var(--vig-line);border-radius:10px;background:var(--vig-surface);overflow:hidden;cursor:zoom-in;text-align:left}
 .vig-pose-card:hover{border-color:var(--vig-accent-line);box-shadow:var(--vig-shadow)}
-.vig-pose-thumb{position:relative;display:block;aspect-ratio:3/4;background:var(--vig-surface-sunken)}
 .vig-pose-hd{position:absolute;right:4px;bottom:4px;padding:1px 5px;border-radius:5px;background:rgba(11,11,12,.66);color:#fff;font-size:10px;line-height:1.5}
 .vig-pose-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.vig-pose-meta{display:flex;flex-direction:column;gap:1px;padding:5px 7px 7px;min-width:0}
-.vig-pose-name{font-size:11.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vig-pose-sub{font-size:10.5px;color:var(--vig-text-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vig-pose-more{display:flex;justify-content:center;padding:8px 0 2px}
 .vig-skill-search{max-width:200px;height:28px;flex:none}
 .vig-skill-dir{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
 .vig-skill-install{display:flex;gap:8px;align-items:center;padding:4px 12px 8px}

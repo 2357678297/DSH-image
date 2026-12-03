@@ -807,6 +807,7 @@ function writeConvSetting(id, settings) {
 			"prov.keyHint": "留空表示沿用当前配置里的密钥",
 			"prov.models": "模型（逗号分隔）",
 			"prov.routeOverrides": "自定义路由（可选）", "prov.routeOverridesHint": "一行一条：协议=路径。中转站路径与默认不同时用它覆盖，例如 videos_generations=/video/generations",
+			"prov.thinkingProtocol": "思考协议（可选）", "prov.thinkingProtocolHint": "思考请求走哪套接口；默认 OpenAI Chat，若中转只开放 /responses、/messages 或 Gemini 原生，就选对应的。",
 			"prov.thinkingModel": "思考模型（多模态）",
 			"prov.thinkingModelNone": "不使用思考辅助",
 			"prov.thinkingModelUnavailable": "当前配置不可用 · {model}",
@@ -1415,6 +1416,7 @@ function writeConvSetting(id, settings) {
 			"prov.contextTurns": "Context turns (0–12)",
 			"prov.keyHint": "Leave blank to reuse the configured key",
 			"prov.models": "Models (comma separated)",
+			"prov.thinkingProtocol": "Thinking protocol", "prov.thinkingProtocolHint": "Which API the thinking step calls. Default OpenAI chat; pick responses/messages/Gemini if your relay only exposes those.",
 			"prov.thinkingModel": "Thinking model (multimodal)",
 			"prov.thinkingModelNone": "No thinking assistance",
 			"prov.thinkingModelUnavailable": "Unavailable selection · {model}",
@@ -8302,7 +8304,22 @@ const PANEL_ID = "velapi-image-go";
 										thinkingGroups.map(group => h("optgroup", { label: group.name, key: group.id }, group.models.map(model =>
 											h("option", { key: model, value: JSON.stringify([group.id, model]) }, `${model} · ${group.name}`))))),
 									h("span", { className: "vig-muted" }, t(state.imageThinking === false ? "chat.thinkingReload" : "prov.thinkingModelHint")),
-									state.imageThinking && !state.imageThinkingCrossProvider ? h("span", { className: "vig-muted" }, t("prov.thinkingCrossProviderReload")) : null
+									state.imageThinking && !state.imageThinkingCrossProvider ? h("span", { className: "vig-muted" }, t("prov.thinkingCrossProviderReload")) : null,
+								),
+								h(
+									"label",
+									{ className: "vig-field" },
+									h("span", { className: "vig-label" }, t("prov.thinkingProtocol")),
+									h("select", {
+										className: "vig-in", "data-provider-thinking-protocol": "1", value: dialog.thinkingProtocol || "openai_chat",
+										"aria-label": t("prov.thinkingProtocol"),
+										onChange: (event) => changeDialog({ ...dialog, thinkingProtocol: event.target.value })
+									},
+										h("option", { value: "openai_chat" }, "OpenAI Chat（/chat/completions）"),
+										h("option", { value: "openai_responses" }, "OpenAI Responses（/responses）"),
+										h("option", { value: "anthropic_messages" }, "Anthropic（/messages）"),
+										h("option", { value: "gemini_generate" }, "Gemini（:generateContent）")),
+									h("span", { className: "vig-muted", style: { fontSize: 11 } }, t("prov.thinkingProtocolHint"))
 								),
 								// 端点协议不在这里选：它在「对话生图」输入框那一行（跟着每次生成走）。
 								// 供应商这条记录只负责地址 / 密钥 / 模型，别让同一件事有两个家。
@@ -8347,7 +8364,7 @@ const PANEL_ID = "velapi-image-go";
 												const { id, name, baseUrl, apiKey, note, modelsText, useRuntimeKey } = dialog;
 												const thinking = state.imageThinking !== false && thinkingOptionAvailable ? { thinkingModel: boundModel,
 													...(state.imageThinkingCrossProvider ? { thinkingProviderId: boundProviderId } : {}) } : {};
-												const saved = await actions.saveProvider({ id, name, baseUrl, apiKey: apiKey.trim(), note, useRuntimeKey: !apiKey.trim() && useRuntimeKey, models: splitFieldList(modelsText), routeOverrides: dialog.routeOverrides || "", ...thinking });
+												const saved = await actions.saveProvider({ id, name, baseUrl, apiKey: apiKey.trim(), note, useRuntimeKey: !apiKey.trim() && useRuntimeKey, models: splitFieldList(modelsText), routeOverrides: dialog.routeOverrides || "", thinkingProtocol: dialog.thinkingProtocol || "openai_chat", ...thinking });
 												if (saved && rev === draftRevision.current) closeDialog();
 											})
 										},

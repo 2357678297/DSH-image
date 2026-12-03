@@ -1026,6 +1026,17 @@ mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_g
     JSON.stringify({ status: job.created.status, parts: parts.map((part) => part.type) })
   );
   mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_generations" });
+  /* 思考协议：默认 openai_chat，非法值 400，改完能读回 */
+  {
+    const dflt = await saveMockProvider({ id: mockProvider.id });
+    check("供应商默认思考协议是 openai_chat", dflt?.thinkingProtocol === "openai_chat", JSON.stringify(dflt?.thinkingProtocol));
+    const bad = await call("/providers", { method: "POST", body: { id: mockProvider.id, thinkingProtocol: "grpc" } });
+    check("非法思考协议被拒（400 invalid_thinking_protocol）", bad.status === 400 && bad.body?.code === "invalid_thinking_protocol", JSON.stringify({ status: bad.status, code: bad.body?.code }));
+    const changed = await saveMockProvider({ id: mockProvider.id, thinkingProtocol: "anthropic_messages" });
+    check("思考协议可改为 anthropic_messages 并读回", changed?.thinkingProtocol === "anthropic_messages", JSON.stringify(changed?.thinkingProtocol));
+    await saveMockProvider({ id: mockProvider.id, thinkingProtocol: "openai_chat" });
+  }
+
   /* 自定义路由：中转站路径不同也能改 */
   {
     const withRoute = await saveMockProvider({ id: mockProvider.id, routeOverrides: "videos_generations=/video/custom" });

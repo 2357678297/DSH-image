@@ -911,6 +911,37 @@ const volcJob = await runMockJob("火山协议测试", { seconds: "8", aspect_ra
   );
 }
 mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_generations" });
+/* 任务体一直 queued：不能当成功，必须留 running 并转后台跟单 */
+{
+  mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_generations" });
+  let polls = 0;
+  const queuedMock = http.createServer((request, response) => {
+    request.resume();
+    request.on("end", () => {
+      const url = String(request.url || "");
+      const send = (payload) => { response.writeHead(200, { "content-type": "application/json" }); response.end(JSON.stringify(payload)); };
+      if (request.method === "POST") return send({ id: "task_still_queued", status: "queued", task_id: "task_still_queued" });
+      polls += 1;
+      // 前两次仍 queued，之后给地址
+      if (polls <= 2) return send({ id: "task_still_queued", status: "queued" });
+      return send({ id: "task_still_queued", status: "completed", video_url: "https://cdn.example.com/late.mp4" });
+    });
+  });
+  await new Promise((resolve) => queuedMock.listen(0, "127.0.0.1", resolve));
+  const qBase = `http://127.0.0.1:${queuedMock.address().port}/v1`;
+  mockProvider = await saveMockProvider({ id: mockProvider.id, baseUrl: qBase, models: ["mock-image"] });
+  const created = await call("/generate", { method: "POST", body: { providerId: mockProvider.id, model: "mock-image", endpoint: "videos_generations", prompt: "排队中不装成功" } });
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  const mid = (await call(`/job?id=${encodeURIComponent(created.body?.job?.id || "")}`)).body?.job;
+  check(
+    "上游一直排队时任务保持 running（不把任务体当成功结果）",
+    mid?.status === "running" && !mid?.video?.url,
+    JSON.stringify({ status: mid?.status, video: mid?.video?.url })
+  );
+  mockProvider = await saveMockProvider({ id: mockProvider.id, baseUrl: mockBase, models: ["mock-image"], endpoint: "videos_generations" });
+  await new Promise((resolve) => queuedMock.close(resolve));
+}
+
 /* OpenAI 视频任务（/v1/videos）：POST 建任务 → GET 轮询 → 拿 video_url */
 {
   mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "openai_videos" });

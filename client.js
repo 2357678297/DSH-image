@@ -14216,7 +14216,7 @@ h(
 				delete body.thinking;
 				delete body.thinkingProviderId;
 				delete body.thinkingModel;
-				if (thinkingEnabled && !selection.video) {
+				if (thinkingEnabled) {
 					if (!imageThinking) { toast(t("chat.thinkingReload"), "err"); return null; }
 					const { choice, providerId, endpoint } = selection;
 					if (!choice) { toast(t("chat.thinkingUnavailable"), "err"); return null; }

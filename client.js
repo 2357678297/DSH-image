@@ -568,7 +568,7 @@ function writeConvSetting(id, settings) {
 			"chat.thinkingHelp": "使用所选思考模型整理提示词，再交给当前生图模型。",
 			"chat.thinkingUnavailable": "请在当前生图供应商的设置中选择可用的思考模型",
 			"chat.thinkingReload": "当前宿主不支持思考辅助；更新后请手动重启 DSH，或关闭思考后直接生成。",
-			"chat.thinkingSkip": "跳过思考直接生成", "chat.thinkingSkipped": "已跳过思考，直接生成",
+			"chat.thinkingSkip": "跳过思考直接生成", "chat.thinkingSkipped": "已跳过思考，直接生成", "chat.thinkingAutoSkipped": "思考跳过（{reason}）：按原提示词直接生成",
 			"chat.thinkingRetryReferences": "原任务有未留档的参考图或蒙版，不能原样重试。请编辑这条消息，重新添加原图后生成。",
 			"chat.thinkingReady": "{provider} · {model} 将接收本会话相关前文和参考图，整理提示词后交给生图模型。",
 			"chat.thinkingRewrite": "思考辅助提示词",
@@ -1241,7 +1241,7 @@ function writeConvSetting(id, settings) {
 			"chat.thinkingHelp": "The selected thinking model refines the prompt before the image model generates.",
 			"chat.thinkingUnavailable": "The selected image provider has no available multimodal thinking model",
 			"chat.thinkingReload": "The host does not support thinking assistance yet. Restart DSH after updating, or turn thinking off to generate directly.",
-			"chat.thinkingSkip": "Skip thinking and generate", "chat.thinkingSkipped": "Skipped thinking — generating directly",
+			"chat.thinkingSkip": "Skip thinking and generate", "chat.thinkingSkipped": "Skipped thinking — generating directly", "chat.thinkingAutoSkipped": "Thinking skipped ({reason}) — generated from the original prompt",
 			"chat.thinkingRetryReferences": "The original references or mask were not archived. Edit the message and reattach them before generating again.",
 			"chat.thinkingReady": "{provider} · {model} receives relevant conversation context and references, then sends the refined prompt to the image model.",
 			"chat.thinkingRewrite": "Thinking-assisted prompt",
@@ -5114,6 +5114,10 @@ const PANEL_ID = "velapi-image-go";
 										onRefresh ? h("button", { className: "vig-mini", onClick: () => onRefresh() }, t("chat.staleRefresh")) : null
 									)
 								)
+							: null,
+						job.thinkingStatus === "skipped"
+							? h("div", { className: "vig-row vig-muted", "data-thinking-skipped": "1", style: { fontSize: 11.5 } },
+								t("chat.thinkingAutoSkipped", { reason: String(job.thinkingError || "").slice(0, 90) }))
 							: null,
 						job.error ? h(JobError, { job, onToast, onRetry, onRetryWithoutThinking }) : null,
 						job.video ? h(VideoResult, { job, onToast }) : null,

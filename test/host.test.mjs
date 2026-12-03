@@ -2322,7 +2322,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
     for (const type of ['bad','private','tool','auth','redirect','echo']) {
       flavor=type;
       const failure=await run({thinking:true,images:[ref]});
-      check(`思考异常 ${type}：仅一次分析请求，保留原词，不泄露并阻断生图`,failure.wire.length===1 && failure.job?.status==='failed' && failure.job.thinkingStatus==='failed' && failure.job.prompt===raw && failure.job.error?.startsWith('思考失败，未提交生图') && ![key,alternate,'fixture-private-reasoning'].some(x=>JSON.stringify(failure.job).includes(x)), JSON.stringify({ wire: failure.wire.length, status: failure.job?.status, thinking: failure.job?.thinkingStatus, samePrompt: failure.job?.prompt === raw, err: String(failure.job?.error||'').slice(0,60), leaked: [key,alternate,'fixture-private-reasoning'].filter(x=>JSON.stringify(failure.job).includes(x)).length }));
+      check(`思考异常 ${type}：思考失败自动跳过、按原词继续生图、不泄露`,failure.wire.length===2 && failure.job?.status==='succeeded' && failure.job.thinkingStatus==='skipped' && failure.job.prompt===raw && Boolean(failure.job.thinkingError) && ![key,alternate,'fixture-private-reasoning'].some(x=>JSON.stringify(failure.job).includes(x)), JSON.stringify({ wire: failure.wire.length, status: failure.job?.status, thinking: failure.job?.thinkingStatus, samePrompt: failure.job?.prompt === raw, note: String(failure.job?.thinkingError||'').slice(0,60), leaked: [key,alternate,'fixture-private-reasoning'].filter(x=>JSON.stringify(failure.job).includes(x)).length }));
     }
     /* 上游返回网页（HTML）而不是 JSON：错误要说清是网关/路径问题，而不是「连接失败」。
        这里断言分支存在与文案契约（真机复现依赖上游返回 HTML，夹具不好稳定模拟）。 */
@@ -2375,7 +2375,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
     check('设置已切换时旧页面的选路在请求上游前被拒绝',stale.receipt.status===400 && stale.receipt.body?.code==='thinking_route_changed' && stale.wire.length===0);
     flavor='unavailable';
     const failedRemote = await run({thinking:true,...external});
-    check('外部思考 503 保留原词、供应商和状态，不生成或换路',failedRemote.job?.thinkingStatus==='failed' && failedRemote.job.thinkingProviderId===b.id && failedRemote.job.prompt===raw && failedRemote.job.error.includes('HTTP 503') && failedRemote.wire.length===1 && failedRemote.wire[0].port===assistantRelay.address().port && !JSON.stringify(failedRemote.job).includes(otherKey));
+    check('外部思考 503 自动跳过并继续生图，保留原词与思考供应商',failedRemote.job?.thinkingStatus==='skipped' && failedRemote.job.thinkingProviderId===b.id && failedRemote.job.prompt===raw && /HTTP 503/.test(String(failedRemote.job.thinkingError||'')) && failedRemote.wire.length===2 && failedRemote.wire[0].port===assistantRelay.address().port && !JSON.stringify(failedRemote.job).includes(otherKey), JSON.stringify({ thinking: failedRemote.job?.thinkingStatus, wire: failedRemote.wire.length, note: String(failedRemote.job?.thinkingError||'').slice(0,60) }));
     flavor='ok';
     const cross = await run({thinking:true,...external}), [analysis,image] = cross.wire;
     check('跨供应商思考和生图分别使用两台本机服务及各自 API Key',cross.job?.status==='succeeded' && cross.wire.length===2 && analysis?.port===assistantRelay.address().port && analysis?.url==='/b/v1/chat/completions' && analysis.auth===`Bearer ${otherKey}` && analysis.body?.model===helper && image?.port===relay.address().port && image?.url==='/a/v1/images/generations' && image.auth===`Bearer ${key}` && image.body?.model===imageModel && image.body?.prompt===refined && cross.job.providerId===a.id && cross.job.thinkingProviderId===b.id && cross.job.thinkingProviderName==='Think B');

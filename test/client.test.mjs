@@ -3739,6 +3739,19 @@ check(
     /chat\.submitNetwork/.test(SOURCE)
 );
 check(
+  "思考被自动跳过时，结果卡标出原因（不静默）",
+  (() => {
+    const html = renderToStaticMarkup(React.createElement(ui.JobTurn, {
+      job: {
+        id: "js", status: "succeeded", prompt: "x", model: "m", size: "1024x1024", images: [],
+        thinkingStatus: "skipped", thinkingError: "多模态模型拒绝了这个请求（HTTP 400）：unsupported image input"
+      },
+      onReuseImage: () => {}, onToast: () => {}, onRetry: () => {}, onRetryWithoutThinking: () => {}, onRefresh: () => {}
+    }));
+    return html.includes('data-thinking-skipped="1"') && html.includes("思考跳过") && html.includes("unsupported image input");
+  })()
+);
+check(
   "动作库卡片结构：主图容器带比例、角度条 5 格、卡片不被压扁",
   /\.vig-pose-shot\{[^}]*aspect-ratio:3\/4/.test(SOURCE) &&
     /\.vig-pose-shot\{[^}]*width:100%/.test(SOURCE) &&

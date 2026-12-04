@@ -7808,6 +7808,12 @@ const PANEL_ID = "velapi-image-go";
 					h("div", { className: "vig-spacer" }),
 					h("input", {
 						className: "vig-input vig-skill-search", "data-skill-search": "1", placeholder: t("skill.search"),
+						onPaste: (event) => {
+							const text = event.clipboardData?.getData("text");
+							if (!text) return;
+							event.preventDefault();
+							setQuery(String(text).trim());
+						},
 						value: query, onChange: (event) => setQuery(event.target.value)
 					}),
 					state.skillDir ? h("span", { className: "vig-muted vig-skill-dir", title: state.skillDir }, `${t("skill.dir")}：${state.skillDir}`) : null
@@ -7816,7 +7822,16 @@ const PANEL_ID = "velapi-image-go";
 					h("input", {
 						className: "vig-input", "data-skill-url": "1", placeholder: t("skill.url"), value: state.skillUrl || "",
 						onChange: (event) => actions.setSkillUrl(event.target.value),
-						onKeyDown: (event) => { if (event.key === "Enter") void actions.installSkill(); }
+						onPaste: (event) => {
+							const text = event.clipboardData?.getData("text");
+							if (!text) return;
+							event.preventDefault();
+							actions.setSkillUrl(String(text).trim());
+						},
+						onKeyDown: (event) => {
+							if (event.key === "Enter") { event.preventDefault(); void actions.installSkill(); return; }
+							if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v") { event.preventDefault(); void actions.pasteSkillUrl(); }
+						},
 					}),
 					h("button", { className: "vig-btn is-primary", "data-skill-install": "1", disabled: state.skillBusy, onClick: () => void actions.installSkill() },
 						state.skillBusy ? t("common.loading") : t("skill.install"))
@@ -15227,6 +15242,17 @@ h(
 						toast(String(error?.message ?? error), "err");
 					} finally {
 						setSkillBusy(false);
+					}
+				},
+				/** 粘贴兜底：直接向宿主要剪贴板文本。 */
+				pasteSkillUrl: async () => {
+					try {
+						const result = await call("/clipboard/read");
+						const text = String(result?.text || "").trim();
+						if (!text) { toast(t("skill.clipboardEmpty"), "err"); return; }
+						setSkillUrl(text);
+					} catch (error) {
+						toast(String(error?.message ?? error), "err");
 					}
 				},
 				loadSkills: async () => {

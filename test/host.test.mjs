@@ -364,7 +364,9 @@ await new Promise((resolve) => catalogServer.close(resolve));
         listed.status === 200 && listed.body?.dir === expected && Array.isArray(listed.body?.dshSkills),
         JSON.stringify({ dir: listed.body?.dir, expected })
       );
-      const badImport = await call("/skills/import", { method: "POST", body: { name: "../etc" } });
+      const clip = await call("/clipboard/read");
+    check("GET /clipboard/read 永远回一段文本（读不到就是空串）", clip.status === 200 && typeof clip.body?.text === "string", JSON.stringify({ len: String(clip.body?.text || "").length }));
+    const badImport = await call("/skills/import", { method: "POST", body: { name: "../etc" } });
       check("导入接口拒绝非法技能名", badImport.status === 400 && badImport.body?.code === "invalid_skill_name");
     }
 

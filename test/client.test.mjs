@@ -3770,9 +3770,9 @@ check(
   })()
 );
 check(
-  "动作库卡片结构：主图容器带比例、角度条 5 格、卡片不被压扁",
-  /\.vig-pose-shot\{[^}]*aspect-ratio:3\/4/.test(SOURCE) &&
-    /\.vig-pose-shot\{[^}]*width:100%/.test(SOURCE) &&
+  "动作库卡片结构：主图靠 padding-bottom 撑高（不依赖 aspect-ratio），角度条 5 格",
+  /\.vig-pose-shot\{[^}]*height:0/.test(SOURCE) &&
+    /\.vig-pose-shot\{[^}]*padding-bottom:133/.test(SOURCE) &&
     /\.vig-pose-open\{position:absolute;inset:0/.test(SOURCE) &&
     /\.vig-pose-grid\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(168px,1fr\)\)/.test(SOURCE) &&
     /\.vig-nav-item\{white-space:nowrap\}/.test(SOURCE) &&

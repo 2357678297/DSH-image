@@ -3741,6 +3741,14 @@ check(
     /chat\.submitNetwork/.test(SOURCE)
 );
 check(
+  "动作库：滚到底自动加载（不再有「加载更多」按钮），带在途锁与首屏填充",
+  SOURCE.includes('onScroll: maybeLoadMore') &&
+    /scrollHeight - box\.scrollTop - box\.clientHeight > 240/.test(SOURCE) &&
+    SOURCE.includes("poseLoadingMore") &&
+    /box\.scrollHeight <= box\.clientHeight \+ 8/.test(SOURCE) &&
+    !SOURCE.includes('"data-pose-more": "1"')
+);
+check(
   "思考结果卡：可编辑提示词 + 三条动作 + 显示随请求附件数（中英文都可）",
   (() => {
     const html = renderToStaticMarkup(React.createElement(ui.PlanCard, {

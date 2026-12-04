@@ -7666,10 +7666,24 @@ const PANEL_ID = "velapi-image-go";
 			const lib = state.poseGroups || { items: [], total: 0, all: 0, ready: null, facets: { systems: [], categories: [] } };
 			const filters = state.poseFilters || { system: "", category: "", angle: "", q: "", scope: "sfw" };
 			const [picked, setPicked] = useState({});
+			const gridRef = useRef(null);
+			/* 和图库同一套分页口径（limit/offset + 去重 + 在途锁），只是把按钮换成滚到底自动触发 */
+			const maybeLoadMore = () => {
+				const box = gridRef.current;
+				if (!box || (lib.total || 0) <= (lib.items || []).length) return;
+				if (state.poseLoadingMore) return;
+				if (box.scrollHeight - box.scrollTop - box.clientHeight > 240) return;
+				void actions.loadMorePoses();
+			};
 			const [gate, setGate] = useState(false);
 			const isNsfw = filters.scope === "nsfw";
 			const [look, setLook] = useState(window.localStorage.getItem("vig.pose.look") || "body");
 			useEffect(() => { void actions.loadPoses(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+			useEffect(() => {
+				const box = gridRef.current;
+				if (!box) return;
+				if ((lib.total || 0) > (lib.items || []).length && box.scrollHeight <= box.clientHeight + 8) void actions.loadMorePoses();
+			}, [lib.total, (lib.items || []).length]);
 			const ANGLES = ["正面", "仰视", "俯视", "侧面", "斜侧"];
 			const cards = (lib.items || []).flatMap((group) => {
 				if (!filters.angle) return [{ ...group, rowKey: group.code }];
@@ -7731,7 +7745,7 @@ const PANEL_ID = "velapi-image-go";
 					h("button", { className: "vig-pose-reset", title: t("pose.reset"), onClick: () => actions.resetPoseFilters() },
 						h(Icon, { name: "refresh", size: 13 }), t("pose.reset"))),
 				h("div", { className: "vig-pose-body" },
-					h("div", { className: "vig-pose-grid" },
+					h("div", { className: "vig-pose-grid", ref: gridRef, onScroll: maybeLoadMore },
 						cards.map((group) => {
 							const src = pickSrc(group);
 							const show = (entry) => (look === "depth" ? entry?.depth || entry?.thumb : entry?.thumb);
@@ -7767,10 +7781,7 @@ const PANEL_ID = "velapi-image-go";
 						cards.length === 0
 							? h("div", { className: "vig-muted", style: { padding: "12px" } }, lib.ready === false ? t("pose.empty") : t("pose.noMatch"))
 							: null),
-					lib.total > (lib.items || []).length
-						? h("div", { className: "vig-pose-more" },
-							h("button", { className: "vig-btn", "data-pose-more": "1", onClick: () => void actions.loadMorePoses() }, t("pose.more")))
-						: null),
+					state.poseLoadingMore ? h("div", { className: "vig-pose-more" }, h("span", { className: "vig-muted" }, t("common.loading"))) : null),
 				gate
 					? h(WorkbenchDialog, { label: t("pose.gateTitle"), onDismiss: () => setGate(false) },
 						h("div", { className: "vig-modal vig-pose-gate", onClick: (event) => event.stopPropagation() },
@@ -13829,6 +13840,7 @@ h(
 			const [notes, setNotes] = useState([]);
 			/* 模特素材：一卡一模特，卡内固定十格。 */
 			/* 动作库 */
+			const [poseLoadingMore, setPoseLoadingMore] = useState(false);
 			const [poseGroups, setPoseGroups] = useState({ items: [], total: 0, all: 0, ready: null, facets: { systems: [], categories: [] } });
 			const [poseFilters, setPoseFilters] = useState({ system: "", category: "", angle: "", q: "", scope: "sfw" });
 			const poseQueryRef = useRef({ offset: 0, limit: 60, key: "", timer: 0 });
@@ -15183,7 +15195,9 @@ h(
 				},
 				/** 就地把某个供应商的思考模型定下来，并打开「思考辅助」。 */
 				loadPoses: async (append = false, nextFilters = null) => {
+					if (append && (poseLoadingMore || morePending.current)) return;
 					const active = nextFilters || poseFilters;
+					if (append) { morePending.current = true; setPoseLoadingMore(true); }
 					const query = new URLSearchParams({
 						limit: String(poseQueryRef.current.limit),
 						offset: String(append ? (poseGroups.items || []).length : 0),
@@ -15203,6 +15217,8 @@ h(
 						}));
 					} catch (error) {
 						toast(isMissingRoute(error) ? t("common.restartNeed") : String(error?.message ?? error), "err");
+					} finally {
+						if (append) { morePending.current = false; setPoseLoadingMore(false); }
 					}
 				},
 				resetPoseFilters: () => {
@@ -15551,7 +15567,7 @@ h(
 
 			const state = {
 				skills, skillDir, skillUrl, skillBusy, dshSkills: skillDsh || [],
-				poseGroups, poseFilters, posesReady: Boolean(poseGroups.ready),
+				poseGroups, poseFilters, posesReady: Boolean(poseGroups.ready), poseLoadingMore,
 				pendingPlan, planDraft,
 				config,
 				providers,

@@ -3741,6 +3741,28 @@ check(
     /chat\.submitNetwork/.test(SOURCE)
 );
 check(
+  "主题入口在供应商页工具栏（不放侧栏，避免窄屏布局回归）",
+  SOURCE.includes('"data-open-theme": "1"') && /openTheme: \(\) => setView\("theme"\)/.test(SOURCE) &&
+    !/\{ id: "theme", icon: "palette", label: t\("nav.theme"\) \}/.test(SOURCE)
+);
+check(
+  "主题页：模式/色板/形状/排版/密度/自定义变量/导入导出 齐全，且 applyThemeVars 会写 CSS 变量",
+  (() => {
+    const html = renderToStaticMarkup(React.createElement(ui.ThemeView, {
+      state: {
+        theme: { mode: "dark", density: "cozy", tokens: { accent: "#22d3ee", surface: "#0b0b0c", line: "#1f2937", text: "#e5e7eb" }, shape: { radius: 12, radiusSm: 8, gap: 10 }, typography: { fontSize: 13, lineHeight: 1.55, monoFont: "" }, custom: { "--vig-chart-1": "#ff8800" } },
+        themeDraft: null, themeJson: "{}", themeCustomKey: "", themeCustomValue: ""
+      },
+      actions: { setThemeDraft: () => {}, saveTheme: () => {}, resetTheme: () => {}, exportTheme: () => {}, importTheme: () => {}, setThemeJson: () => {}, setThemeCustomKey: () => {}, setThemeCustomValue: () => {}, addThemeCustom: () => {} }
+    }));
+    return html.includes('data-theme-mode="dark"') && html.includes('data-theme-token="accent"') &&
+      html.includes('data-theme-shape="radius"') && html.includes('data-theme-font="1"') &&
+      html.includes('data-theme-density="cozy"') && html.includes('data-theme-custom="--vig-chart-1"') &&
+      html.includes('data-theme-export="1"') && html.includes('data-theme-import="1"') &&
+      /--vig-accent/.test(SOURCE) && /setProperty\(key, String\(value\)\)/.test(SOURCE);
+  })()
+);
+check(
   "动作库：滚到底自动加载（不再有「加载更多」按钮），带在途锁与首屏填充",
   SOURCE.includes('onScroll: maybeLoadMore') &&
     /scrollHeight - box\.scrollTop - box\.clientHeight > 240/.test(SOURCE) &&

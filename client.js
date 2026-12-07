@@ -272,6 +272,20 @@ function writeConvSetting(id, settings) {
 			"pose.gateTitle": "18+ 内容确认", "pose.gateBody": "接下来的页面包含成人向姿势参考，仅限年满 18 岁的使用者查看。确认后可在标准库与 18+ 专区之间切换。", "pose.gateOk": "我已满 18 岁",
 			"pose.title": "动作库", "pose.search": "搜索名称 / 编号 / 分类", "pose.system": "体系", "pose.category": "分类", "pose.angle": "角度",
 			"pose.all": "全部", "pose.empty": "还没有本地动作库：把 poses.json 与 thumbs 放到素材目录的 poses 下", "pose.noMatch": "没有匹配的动作", "pose.more": "加载更多",
+			"nav.theme": "主题",
+			"theme.title": "主题", "theme.mode": "外观模式", "theme.mode.auto": "跟随系统", "theme.mode.light": "浅色", "theme.mode.dark": "深色",
+			"theme.modeHint": "跟随系统时按宿主当前主题自动切换，颜色由下面的色板决定。",
+			"theme.palette": "色板", "theme.token.accent": "强调色", "theme.token.surface": "面板底色", "theme.token.line": "描边", "theme.token.text": "文字",
+			"theme.moreTokens": "更多色阶（柔和底 / 描边色 / 次级文字）",
+			"theme.shape": "形状与间距", "theme.radius": "圆角", "theme.radiusSm": "小圆角", "theme.gap": "间距",
+			"theme.type": "排版", "theme.fontSize": "字号", "theme.lineHeight": "行高", "theme.mono": "等宽字体",
+			"theme.density": "密度", "theme.density.compact": "紧凑", "theme.density.cozy": "标准", "theme.density.comfortable": "宽松",
+			"theme.custom": "自定义变量", "theme.customHint": "以 --vig- 开头的 CSS 变量会直接写进工作台根节点，例如 --vig-chart-1: #ff8800。",
+			"theme.remove": "删除", "theme.add": "添加",
+			"theme.customKeyBad": "变量名必须以 --vig- 开头，只含小写字母、数字和连字符", "theme.customValueBad": "变量值不能为空",
+			"theme.io": "导入 / 导出", "theme.export": "导出到剪贴板", "theme.import": "导入下面的 JSON",
+			"theme.exported": "主题 JSON 已复制到剪贴板", "theme.exportedManual": "主题 JSON 已填到下方，请手动复制",
+			"theme.imported": "主题已导入", "theme.saved": "主题已保存", "theme.reset": "恢复默认", "theme.resetDone": "已恢复默认主题", "theme.save": "保存",
 			"nav.providers": "供应商管理", "nav.skills": "Skill 管理", "nav.poses": "动作库管理",
 			"nav.ps": "图片处理",
 			"nav.models": "模特素材",
@@ -1015,6 +1029,20 @@ function writeConvSetting(id, settings) {
 			"pose.gateTitle": "18+ confirmation", "pose.gateBody": "The next view contains adult pose references and is limited to users aged 18+. You can switch between the standard library and the 18+ area afterwards.", "pose.gateOk": "I am 18 or older",
 			"pose.title": "Pose library", "pose.search": "Search name / code / category", "pose.system": "Set", "pose.category": "Category", "pose.angle": "Angle",
 			"pose.all": "All", "pose.empty": "No local pose library yet — put poses.json and thumbs under <state>/poses", "pose.noMatch": "No matching pose", "pose.more": "Load more",
+			"nav.theme": "Theme",
+			"theme.title": "Theme", "theme.mode": "Appearance", "theme.mode.auto": "System", "theme.mode.light": "Light", "theme.mode.dark": "Dark",
+			"theme.modeHint": "System follows the host appearance; colours still come from the palette below.",
+			"theme.palette": "Palette", "theme.token.accent": "Accent", "theme.token.surface": "Surface", "theme.token.line": "Border", "theme.token.text": "Text",
+			"theme.moreTokens": "More shades (soft surface / accent line / muted text)",
+			"theme.shape": "Shape & spacing", "theme.radius": "Radius", "theme.radiusSm": "Small radius", "theme.gap": "Gap",
+			"theme.type": "Typography", "theme.fontSize": "Font size", "theme.lineHeight": "Line height", "theme.mono": "Mono font",
+			"theme.density": "Density", "theme.density.compact": "Compact", "theme.density.cozy": "Cozy", "theme.density.comfortable": "Comfortable",
+			"theme.custom": "Custom variables", "theme.customHint": "Any CSS variable starting with --vig- is written to the workbench root, e.g. --vig-chart-1: #ff8800.",
+			"theme.remove": "Remove", "theme.add": "Add",
+			"theme.customKeyBad": "Name must start with --vig- and contain lowercase letters, digits or dashes", "theme.customValueBad": "Value cannot be empty",
+			"theme.io": "Import / export", "theme.export": "Copy to clipboard", "theme.import": "Import JSON below",
+			"theme.exported": "Theme JSON copied", "theme.exportedManual": "Theme JSON placed below — copy it manually",
+			"theme.imported": "Theme imported", "theme.saved": "Theme saved", "theme.reset": "Reset", "theme.resetDone": "Theme reset", "theme.save": "Save",
 			"nav.providers": "Providers", "nav.skills": "Skills", "nav.poses": "Pose library",
 			"nav.ps": "Image tools",
 			"nav.models": "Muse assets",
@@ -2857,6 +2885,17 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-pose-more{grid-column:1/-1;display:flex;justify-content:center;padding:8px 0 2px}
 .vig-pose-line{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--vig-text-faint);padding:0 7px;overflow:hidden}
 .vig-pose-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vig-theme{gap:0}
+.vig-theme-body{display:flex;flex-direction:column;gap:14px;padding:4px 12px 16px;overflow:auto}
+.vig-theme-section{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--vig-line);border-radius:10px;background:var(--vig-surface)}
+.vig-theme-section h3{margin:0;font-size:12.5px;font-weight:600}
+.vig-theme-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vig-theme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.vig-theme-field{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--vig-text-muted)}
+.vig-theme-field input[type="color"]{width:100%;height:28px;padding:0;border:1px solid var(--vig-line);border-radius:8px;background:var(--vig-surface)}
+.vig-theme-field code{font-size:11px;color:var(--vig-text-faint)}
+.vig-theme-more summary{cursor:pointer;font-size:11.5px;color:var(--vig-text-muted)}
+.vig-theme-json{width:100%;font-family:var(--vig-theme-mono,ui-monospace,monospace);font-size:11.5px;line-height:1.5}
 .vig-plan-card{display:flex;flex-direction:column;gap:8px;margin:10px 0;padding:12px 14px;border:1px solid var(--vig-accent-line);border-radius:12px;background:var(--vig-surface-soft)}
 .vig-plan-head{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
 .vig-plan-files{display:flex;gap:6px;flex-wrap:wrap}
@@ -5206,6 +5245,156 @@ const PANEL_ID = "velapi-image-go";
 		}
 
 		/** 创作流程里的「思考结果」卡：可编辑提示词，然后执行 / 用原文 / 丢弃。 */
+		/** 把主题写成 CSS 变量：<html> 与工作台根节点都写，弹层 portal 也能生效。 */
+		function applyThemeVars(theme) {
+			if (!theme) return;
+			const vars = {
+				"--vig-accent": theme.tokens?.accent,
+				"--vig-accent-soft": theme.tokens?.accentSoft,
+				"--vig-accent-line": theme.tokens?.accentLine,
+				"--vig-surface": theme.tokens?.surface,
+				"--vig-surface-soft": theme.tokens?.surfaceSoft,
+				"--vig-surface-sunken": theme.tokens?.surfaceSunken,
+				"--vig-line": theme.tokens?.line,
+				"--vig-text": theme.tokens?.text,
+				"--vig-text-muted": theme.tokens?.textMuted,
+				"--vig-text-faint": theme.tokens?.textFaint,
+				"--vig-theme-radius": theme.shape?.radius !== undefined ? theme.shape.radius + "px" : undefined,
+				"--vig-theme-radius-sm": theme.shape?.radiusSm !== undefined ? theme.shape.radiusSm + "px" : undefined,
+				"--vig-theme-gap": theme.shape?.gap !== undefined ? theme.shape.gap + "px" : undefined,
+				"--vig-theme-font-size": theme.typography?.fontSize !== undefined ? theme.typography.fontSize + "px" : undefined,
+				"--vig-theme-line-height": theme.typography?.lineHeight !== undefined ? String(theme.typography.lineHeight) : undefined,
+				"--vig-theme-mono": theme.typography?.monoFont || undefined,
+				...(theme.custom || {})
+			};
+			const targets = [document.documentElement];
+			for (const el of document.querySelectorAll("[data-vig-root='1']")) targets.push(el);
+			for (const target of targets) {
+				for (const [key, value] of Object.entries(vars)) {
+					if (!value) continue;
+					target.style.setProperty(key, String(value));
+				}
+				target.dataset.vigMode = theme.mode || "auto";
+				target.dataset.vigDensity = theme.density || "cozy";
+			}
+		}
+
+		/** 主题配置：模式 / 色板 / 形状 / 字号 / 密度 / 自定义变量 / 导入导出。 */
+		function ThemeView({ state, actions }) {
+			const theme = state.theme || {};
+			const tokens = theme.tokens || {};
+			const shape = theme.shape || {};
+			const typo = theme.typography || {};
+			const customRows = Object.entries(theme.custom || {});
+			const patch = (next) => actions.setThemeDraft(next);
+			return h("div", { className: "vig-main vig-theme" },
+				h("div", { className: "vig-toolbar" },
+					h(Icon, { name: "spark" }),
+					h("span", { className: "vig-item-title" }, t("theme.title")),
+					h("div", { className: "vig-spacer" }),
+					h("button", { className: "vig-btn is-ghost is-sm", "data-theme-reset": "1", onClick: () => void actions.resetTheme() }, t("theme.reset")),
+					h("button", { className: "vig-btn is-primary is-sm", "data-theme-save": "1", onClick: () => void actions.saveTheme() }, t("theme.save"))),
+				h("div", { className: "vig-theme-body" },
+					h("section", { className: "vig-theme-section" },
+						h("h3", null, t("theme.mode")),
+						h("div", { className: "vig-theme-row" },
+							["auto", "light", "dark"].map((mode) => h("button", {
+								key: mode, className: "vig-btn" + (theme.mode === mode ? " is-primary" : ""), "data-theme-mode": mode,
+								onClick: () => patch({ ...theme, mode })
+							}, t("theme.mode." + mode)))),
+						h("p", { className: "vig-muted" }, t("theme.modeHint"))),
+					h("section", { className: "vig-theme-section" },
+						h("h3", null, t("theme.palette")),
+						h("div", { className: "vig-theme-grid" },
+							[["accent", t("theme.token.accent")], ["surface", t("theme.token.surface")], ["line", t("theme.token.line")], ["text", t("theme.token.text")]].map(([key, label]) =>
+								h("label", { key, className: "vig-theme-field" },
+									h("span", null, label),
+									h("input", {
+										type: "color", "data-theme-token": key, value: tokens[key] || "#000000",
+										onChange: (event) => patch({ ...theme, tokens: { ...tokens, [key]: event.target.value } })
+									}),
+									h("code", null, tokens[key] || "")))),
+						h("details", { className: "vig-theme-more" },
+							h("summary", null, t("theme.moreTokens")),
+							h("div", { className: "vig-theme-grid" },
+								["accentSoft", "accentLine", "surfaceSoft", "surfaceSunken", "textMuted", "textFaint"].map((key) =>
+									h("label", { key, className: "vig-theme-field" },
+										h("span", null, key),
+										h("input", {
+											type: "color", "data-theme-token": key, value: tokens[key] || "#000000",
+											onChange: (event) => patch({ ...theme, tokens: { ...tokens, [key]: event.target.value } })
+										})))))),
+					h("section", { className: "vig-theme-section" },
+						h("h3", null, t("theme.shape")),
+						h("div", { className: "vig-theme-grid" },
+							[["radius", t("theme.radius"), 0, 32], ["radiusSm", t("theme.radiusSm"), 0, 24], ["gap", t("theme.gap"), 0, 32]].map(([key, label, min, max]) =>
+								h("label", { key, className: "vig-theme-field" },
+									h("span", null, label + " · " + (shape[key] ?? "") + "px"),
+									h("input", {
+										type: "range", min, max, step: 1, value: shape[key] ?? min, "data-theme-shape": key,
+										onChange: (event) => patch({ ...theme, shape: { ...shape, [key]: Number(event.target.value) } })
+									}))))),
+					h("section", { className: "vig-theme-section" },
+						h("h3", null, t("theme.type")),
+						h("div", { className: "vig-theme-grid" },
+							h("label", { className: "vig-theme-field" },
+								h("span", null, t("theme.fontSize") + " · " + (typo.fontSize ?? "") + "px"),
+								h("input", {
+									type: "range", min: 11, max: 20, step: 0.5, value: typo.fontSize ?? 13, "data-theme-font": "1",
+									onChange: (event) => patch({ ...theme, typography: { ...typo, fontSize: Number(event.target.value) } })
+								})),
+							h("label", { className: "vig-theme-field" },
+								h("span", null, t("theme.lineHeight") + " · " + (typo.lineHeight ?? "")),
+								h("input", {
+									type: "range", min: 1.2, max: 2.2, step: 0.05, value: typo.lineHeight ?? 1.55, "data-theme-lineheight": "1",
+									onChange: (event) => patch({ ...theme, typography: { ...typo, lineHeight: Number(event.target.value) } })
+								})),
+							h("label", { className: "vig-theme-field" },
+								h("span", null, t("theme.mono")),
+								h("input", {
+									className: "vig-in", value: typo.monoFont || "", placeholder: "Cascadia Code, JetBrains Mono, monospace",
+									onChange: (event) => patch({ ...theme, typography: { ...typo, monoFont: event.target.value } })
+								})))),
+					h("section", { className: "vig-theme-section" },
+						h("h3", null, t("theme.density")),
+						h("div", { className: "vig-theme-row" },
+							["compact", "cozy", "comfortable"].map((value) => h("button", {
+								key: value, className: "vig-btn" + (theme.density === value ? " is-primary" : ""), "data-theme-density": value,
+								onClick: () => patch({ ...theme, density: value })
+							}, t("theme.density." + value))))),
+					h("section", { className: "vig-theme-section" },
+						h("h3", null, t("theme.custom")),
+						h("p", { className: "vig-muted" }, t("theme.customHint")),
+						customRows.map(([key, value]) => h("div", { key, className: "vig-theme-row" },
+							h("code", null, key),
+							h("input", {
+								className: "vig-in", value, "data-theme-custom": key,
+								onChange: (event) => patch({ ...theme, custom: { ...theme.custom, [key]: event.target.value } })
+							}),
+							h("button", {
+								className: "vig-mini is-danger", onClick: () => {
+									const nextCustom = { ...theme.custom };
+									delete nextCustom[key];
+									patch({ ...theme, custom: nextCustom });
+								}
+							}, t("theme.remove")))),
+						h("div", { className: "vig-theme-row" },
+							h("input", { className: "vig-in", placeholder: "--vig-chart-1", value: state.themeCustomKey || "", onChange: (event) => actions.setThemeCustomKey(event.target.value) }),
+							h("input", { className: "vig-in", placeholder: "#ff8800", value: state.themeCustomValue || "", onChange: (event) => actions.setThemeCustomValue(event.target.value) }),
+							h("button", { className: "vig-btn", "data-theme-custom-add": "1", onClick: () => void actions.addThemeCustom() }, t("theme.add")))),
+					h("section", { className: "vig-theme-section" },
+						h("h3", null, t("theme.io")),
+						h("div", { className: "vig-theme-row" },
+							h("button", { className: "vig-btn", "data-theme-export": "1", onClick: () => void actions.exportTheme() }, t("theme.export")),
+							h("button", { className: "vig-btn", "data-theme-import": "1", onClick: () => void actions.importTheme() }, t("theme.import"))),
+						h("textarea", {
+							className: "vig-in vig-theme-json", rows: 8, "data-theme-json": "1",
+							value: state.themeJson || "", placeholder: t("theme.jsonPlaceholder"),
+							onChange: (event) => actions.setThemeJson(event.target.value)
+						})))
+			);
+		}
+
 		function PlanCard({ plan, draft, actions }) {
 			return h("div", { className: "vig-plan-card", "data-plan-card": "1" },
 				plan.attachments?.items?.length
@@ -8095,6 +8284,12 @@ const PANEL_ID = "velapi-image-go";
 					h("span", { className: "vig-item-title" }, t("nav.providers")),
 					h("span", { className: "vig-toolbar-sub" }, t("prov.listCount", { n: state.providers.length })),
 					h("div", { className: "vig-spacer" }),
+					h(
+						"button",
+						{ className: "vig-btn", "data-open-theme": "1", onClick: () => actions.openTheme() },
+						h(Icon, { name: "palette", size: 14 }),
+						t("nav.theme")
+					),
 					h(
 						"button",
 						{ className: "vig-btn", onClick: () => changeDialog(toDraft(blank)) },
@@ -13840,6 +14035,11 @@ h(
 			const [notes, setNotes] = useState([]);
 			/* 模特素材：一卡一模特，卡内固定十格。 */
 			/* 动作库 */
+			const [theme, setTheme] = useState(null);
+			const [themeDraft, setThemeDraftState] = useState(null);
+			const [themeJson, setThemeJson] = useState("");
+			const [themeCustomKey, setThemeCustomKey] = useState("");
+			const [themeCustomValue, setThemeCustomValue] = useState("");
 			const [poseLoadingMore, setPoseLoadingMore] = useState(false);
 			const [poseGroups, setPoseGroups] = useState({ items: [], total: 0, all: 0, ready: null, facets: { systems: [], categories: [] } });
 			const [poseFilters, setPoseFilters] = useState({ system: "", category: "", angle: "", q: "", scope: "sfw" });
@@ -15194,6 +15394,64 @@ h(
 					}
 				},
 				/** 就地把某个供应商的思考模型定下来，并打开「思考辅助」。 */
+				/* ---- 主题 ---- */
+				openTheme: () => setView("theme"),
+				loadTheme: async () => {
+					try {
+						const payload = await call("/theme");
+						setTheme(payload.theme); setThemeDraftState(payload.theme);
+						setThemeJson(JSON.stringify(payload.theme, null, 2));
+						applyThemeVars(payload.theme);
+					} catch (error) {
+						toast(isMissingRoute(error) ? t("common.restartNeed") : String(error?.message ?? error), "err");
+					}
+				},
+				setThemeDraft: (next) => { setThemeDraftState(next); applyThemeVars(next); setThemeJson(JSON.stringify(next, null, 2)); },
+				saveTheme: async () => {
+					try {
+						const payload = await call("/theme", { method: "POST", body: { theme: themeDraft || theme } });
+						setTheme(payload.theme); setThemeDraftState(payload.theme); applyThemeVars(payload.theme);
+						toast(t("theme.saved"));
+					} catch (error) { toast(String(error?.message ?? error), "err"); }
+				},
+				resetTheme: async () => {
+					try {
+						const payload = await call("/theme/reset", { method: "POST", body: {} });
+						setTheme(payload.theme); setThemeDraftState(payload.theme); applyThemeVars(payload.theme);
+						setThemeJson(JSON.stringify(payload.theme, null, 2));
+						toast(t("theme.resetDone"));
+					} catch (error) { toast(String(error?.message ?? error), "err"); }
+				},
+				setThemeJson: (text) => setThemeJson(String(text ?? "")),
+				setThemeCustomKey: (text) => setThemeCustomKey(String(text ?? "")),
+				setThemeCustomValue: (text) => setThemeCustomValue(String(text ?? "")),
+				addThemeCustom: async () => {
+					const key = themeCustomKey.trim();
+					const value = themeCustomValue.trim();
+					if (!/^--vig-[a-z0-9-]{1,40}$/.test(key)) { toast(t("theme.customKeyBad"), "err"); return; }
+					if (!value) { toast(t("theme.customValueBad"), "err"); return; }
+					const base = themeDraft || theme;
+					const next = { ...base, custom: { ...(base.custom || {}), [key]: value } };
+					setThemeDraftState(next); applyThemeVars(next); setThemeJson(JSON.stringify(next, null, 2));
+					setThemeCustomKey(""); setThemeCustomValue("");
+				},
+				exportTheme: async () => {
+					try {
+						const payload = await call("/theme");
+						const text = JSON.stringify(payload.theme, null, 2);
+						setThemeJson(text);
+						try { await navigator.clipboard.writeText(text); toast(t("theme.exported")); }
+						catch { toast(t("theme.exportedManual")); }
+					} catch (error) { toast(String(error?.message ?? error), "err"); }
+				},
+				importTheme: async () => {
+					try {
+						const payload = await call("/theme/import", { method: "POST", body: { text: themeJson } });
+						setTheme(payload.theme); setThemeDraftState(payload.theme); applyThemeVars(payload.theme);
+						setThemeJson(JSON.stringify(payload.theme, null, 2));
+						toast(t("theme.imported"));
+					} catch (error) { toast(String(error?.message ?? error), "err"); }
+				},
 				loadPoses: async (append = false, nextFilters = null) => {
 					if (append && (poseLoadingMore || morePending.current)) return;
 					const active = nextFilters || poseFilters;
@@ -15568,6 +15826,7 @@ h(
 			const state = {
 				skills, skillDir, skillUrl, skillBusy, dshSkills: skillDsh || [],
 				poseGroups, poseFilters, posesReady: Boolean(poseGroups.ready), poseLoadingMore,
+				theme, themeDraft, themeJson, themeCustomKey, themeCustomValue,
 				pendingPlan, planDraft,
 				config,
 				providers,
@@ -15632,8 +15891,10 @@ h(
 								? h(PsView, { state, actions, initialUrl: psImage, onConsumeInitialUrl: actions.clearPsImage })
 								: view === "models"
 								? h(ModelsView, { state, actions })
-								: view === "poses"
-									? h(PosesView, { state, actions })
+								: view === "theme"
+									? h(ThemeView, { state, actions })
+									: view === "poses"
+										? h(PosesView, { state, actions })
 									: view === "skills"
 										? h(SkillsView, { state, actions })
 										: h(ProvidersView, { state, actions });
@@ -15821,8 +16082,7 @@ h(
 							"div",
 							{ className: "vig-update" },
 							/* 锁标紧贴「更新」上方：同一容器，不会被子项撑开。 */
-							h(
-								"a",
+								h("a",
 								{
 									className: "vig-brand-lockup", href: REPO_URL, target: "_blank", rel: "noreferrer noopener",
 									title: t("nav.github"), "aria-label": t("nav.github"), "data-brand-lockup": "1"
@@ -16543,6 +16803,7 @@ h(
 			Workbench,
 			PosesView,
 			PlanCard,
+			ThemeView, applyThemeVars,
 			SkillsView,
 			VideoProgressCard,
 			JobTurn,

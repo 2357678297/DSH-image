@@ -1062,7 +1062,36 @@ mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_g
     await saveMockProvider({ id: mockProvider.id, routeOverrides: "" });
   }
 
-                    /* 视频附件按原件送进思考请求（不抽帧） */
+                    /* 主题系统：默认值 / 校验 / 持久化 / 重置 / 导出导入 */
+  {
+    const initial = await call("/theme");
+    check("GET /theme 给出默认主题与 schema", initial.status === 200 && initial.body?.theme?.mode === "auto" &&
+      Array.isArray(initial.body?.schema?.modes) && initial.body?.defaults?.tokens?.accent, JSON.stringify(initial.body?.theme?.mode));
+
+    const badColor = await call("/theme", { method: "POST", body: { theme: { tokens: { accent: "red-ish" } } } });
+    check("非法颜色被拒（400 invalid_theme）", badColor.status === 400 && badColor.body?.code === "invalid_theme", JSON.stringify({ status: badColor.status }));
+
+    const badCustom = await call("/theme", { method: "POST", body: { theme: { custom: { "--x": "#fff" } } } });
+    check("自定义变量必须以 --vig- 开头", badCustom.status === 400 && /--vig-/.test(String(badCustom.body?.error || "")), JSON.stringify({ error: badCustom.body?.error }));
+
+    const saved = await call("/theme", { method: "POST", body: { theme: { mode: "dark", density: "compact", tokens: { accent: "#22d3ee" }, shape: { radius: 14 }, typography: { fontSize: 14, lineHeight: 1.6 }, custom: { "--vig-chart-1": "#ff8800" } } } });
+    const reread = await call("/theme");
+    check("主题保存后可读回，未知项被忽略", saved.status === 200 && reread.body?.theme?.mode === "dark" &&
+      reread.body?.theme?.tokens?.accent === "#22d3ee" && reread.body?.theme?.shape?.radius === 14 &&
+      reread.body?.theme?.custom?.["--vig-chart-1"] === "#ff8800" && reread.body?.theme?.tokens?.surface === initial.body?.defaults?.tokens?.surface,
+      JSON.stringify({ mode: reread.body?.theme?.mode, accent: reread.body?.theme?.tokens?.accent }));
+
+    const exported = await call("/theme");
+    const imported = await call("/theme/import", { method: "POST", body: { text: JSON.stringify({ mode: "light", tokens: { accent: "#111111" } }) } });
+    check("导入主题 JSON 生效", imported.status === 200 && imported.body?.theme?.mode === "light" && imported.body?.theme?.tokens?.accent === "#111111");
+    const broke = await call("/theme/import", { method: "POST", body: { text: "{not json" } });
+    check("坏 JSON 导入被拒（400）", broke.status === 400 && broke.body?.code === "invalid_theme");
+
+    const reset = await call("/theme/reset", { method: "POST", body: {} });
+    check("重置回到默认主题", reset.status === 200 && reset.body?.theme?.mode === "auto" && reset.body?.theme?.tokens?.accent === initial.body?.defaults?.tokens?.accent);
+  }
+
+  /* 视频附件按原件送进思考请求（不抽帧） */
   {
     const wire = [];
     const videoMock = http.createServer((request, response) => {

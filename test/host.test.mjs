@@ -1087,6 +1087,14 @@ mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_g
     const broke = await call("/theme/import", { method: "POST", body: { text: "{not json" } });
     check("坏 JSON 导入被拒（400）", broke.status === 400 && broke.body?.code === "invalid_theme");
 
+    const partial = await call("/theme", { method: "POST", body: { theme: { mode: "dark" } } });
+    check(
+      "POST /theme 是「以默认值打底」的部分更新（没传的色板回落默认）",
+      partial.status === 200 && partial.body?.theme?.mode === "dark" &&
+        partial.body?.theme?.tokens?.accent === initial.body?.defaults?.tokens?.accent &&
+        partial.body?.theme?.shape?.radius === initial.body?.defaults?.shape?.radius,
+      JSON.stringify({ mode: partial.body?.theme?.mode, accent: partial.body?.theme?.tokens?.accent })
+    );
     const reset = await call("/theme/reset", { method: "POST", body: {} });
     check("重置回到默认主题", reset.status === 200 && reset.body?.theme?.mode === "auto" && reset.body?.theme?.tokens?.accent === initial.body?.defaults?.tokens?.accent);
   }

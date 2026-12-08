@@ -12,6 +12,8 @@
 - 设计说明见 [docs/DESIGN.md](docs/DESIGN.md)，界面预览见 [docs/preview](docs/preview)。
 - **UI 设计审计与样式规范见 [docs/UI-SPEC.md](docs/UI-SPEC.md)**（杂志极简白：纸白/墨黑/朱红、
   控件胶囊化、圆角 4 档、字号 5 档、动效 160ms；改前改后截图在 `docs/ui-audit/`）。
+- **主题系统（配色/圆角/字号/密度/自定义变量 + REST 接口）见 [docs/THEME.md](docs/THEME.md)**：
+  一份 `theme.json` 驱动全局，支持导出导入与严格校验，入口在「供应商管理 → 主题」。
 
 ```
 dsh-plugin-velapi-image-go/

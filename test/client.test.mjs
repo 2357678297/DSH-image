@@ -3800,6 +3800,13 @@ check(
   })()
 );
 check(
+  "动作库图片等比不裁切：主图与角度小图都用 object-fit:contain",
+  /\.vig-pose-open img\{[^}]*object-fit:contain/.test(SOURCE) &&
+    /\.vig-pose-mini img\{[^}]*object-fit:contain/.test(SOURCE) &&
+    !/\.vig-pose-open img\{[^}]*object-fit:cover/.test(SOURCE) &&
+    !/\.vig-pose-mini img\{[^}]*object-fit:cover/.test(SOURCE)
+);
+check(
   "动作库卡片结构：主图靠 padding-bottom 撑高（不依赖 aspect-ratio），角度条 5 格",
   /\.vig-pose-shot\{[^}]*height:0/.test(SOURCE) &&
     /\.vig-pose-shot\{[^}]*padding-bottom:133/.test(SOURCE) &&

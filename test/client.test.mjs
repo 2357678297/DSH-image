@@ -403,7 +403,7 @@ check(
 check("渲染出 0/500 计数器", chat.includes("0/500"));
 check("单一生成入口：生成按钮同时保留旧自动化标记", (chat.match(/class="vig-send"/g) ?? []).length === 1 && (chat.match(/data-force-generate="1"/g) ?? []).length === 1 && /<button[^>]*class="vig-send"[^>]*data-force-generate="1"[^>]*>生成<\/button>/.test(chat));
 check("输入区说明 Enter 生成、Shift+Enter 换行", /<textarea[^>]*title="Enter 生成，Shift\+Enter 换行"/.test(chat));
-check("注入样式表", chat.includes("--vig-r-card:18px") && chat.includes(".vig-root"));
+check("注入样式表", /--vig-r-card:(18px|var\(--vig-theme-radius,18px\))/.test(chat) && chat.includes(".vig-root"));
 check("没有渲染出 undefined", !/undefined/.test(chat), chat.match(/undefined/g)?.length + " 处");
 
 const pane = htmlFor(mounted.slots, "sidebar.right.pane.tab");
@@ -2134,7 +2134,7 @@ check("按钮重置用 :where() 压特异性", css.includes(".vig-root :where(bu
 check("按钮不许被 flex 压扁", /\.vig-row>\.vig-btn,\.vig-row>button\{min-width:auto;flex:none\}/.test(css));
 check("表单页有居中收窄骨架", /\.vig-page\{[^}]*max-width:760px/.test(css) && /\.vig-form-grid\{display:grid/.test(css));
 check("供应商是一行一卡而不是表格", /\.vig-prov\{/.test(css) && !css.includes(".vig-table"));
-check("圆角用变量且为大圆角", /--vig-r-card:18px/.test(css) && /--vig-r-pill:999px/.test(css));
+check("圆角用变量且为大圆角", /--vig-r-card:(18px|var\(--vig-theme-radius,18px\))/.test(css) && /--vig-r-pill:999px/.test(css));
 check("有深色主题覆盖", css.includes("body[data-ds-dark-theme]"));
 // 工具箱是「左工具条 / 中画布 / 右参数」三栏，窄容器必须折成一栏（否则 300px 卡片里塞不下）
 check(

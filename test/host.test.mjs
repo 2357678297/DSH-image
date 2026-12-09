@@ -1065,8 +1065,10 @@ mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_g
                     /* 主题系统：默认值 / 校验 / 持久化 / 重置 / 导出导入 */
   {
     const initial = await call("/theme");
-    check("GET /theme 给出默认主题与 schema", initial.status === 200 && initial.body?.theme?.mode === "auto" &&
-      Array.isArray(initial.body?.schema?.modes) && initial.body?.defaults?.tokens?.accent, JSON.stringify(initial.body?.theme?.mode));
+    check("GET /theme 给出默认主题与 schema（含材质三档）", initial.status === 200 && initial.body?.theme?.mode === "auto" &&
+      initial.body?.theme?.material === "solid" && Array.isArray(initial.body?.schema?.modes) &&
+      initial.body?.schema?.materials?.join() === "solid,soft,glass" && initial.body?.defaults?.tokens?.accent,
+      JSON.stringify({ mode: initial.body?.theme?.mode, material: initial.body?.theme?.material }));
 
     const badColor = await call("/theme", { method: "POST", body: { theme: { tokens: { accent: "red-ish" } } } });
     check("非法颜色被拒（400 invalid_theme）", badColor.status === 400 && badColor.body?.code === "invalid_theme", JSON.stringify({ status: badColor.status }));
@@ -1095,6 +1097,14 @@ mockProvider = await saveMockProvider({ id: mockProvider.id, endpoint: "videos_g
         partial.body?.theme?.shape?.radius === initial.body?.defaults?.shape?.radius,
       JSON.stringify({ mode: partial.body?.theme?.mode, accent: partial.body?.theme?.tokens?.accent })
     );
+    const glass = await call("/theme", { method: "POST", body: { theme: { material: "glass", tokens: { surface: "#fbf9f4" }, shape: { radius: 22 } } } });
+    const glassReread = await call("/theme");
+    check("材质 liquid glass 能保存并读回", glass.status === 200 && glassReread.body?.theme?.material === "glass" &&
+      glassReread.body?.theme?.shape?.radius === 22,
+      JSON.stringify({ material: glassReread.body?.theme?.material }));
+    const badMaterial = await call("/theme", { method: "POST", body: { theme: { material: "liquid" } } });
+    check("未知材质被拒（400 invalid_theme）", badMaterial.status === 400 && /材质/.test(String(badMaterial.body?.error || "")),
+      JSON.stringify({ status: badMaterial.status, error: badMaterial.body?.error }));
     const reset = await call("/theme/reset", { method: "POST", body: {} });
     check("重置回到默认主题", reset.status === 200 && reset.body?.theme?.mode === "auto" && reset.body?.theme?.tokens?.accent === initial.body?.defaults?.tokens?.accent);
   }

@@ -101,6 +101,22 @@
 
 按钮 `--btn-*`、卡片 `--card-*`、输入 `--field-*` 不引入新色值，全部由上面推得。
 
+### 3.4 Material（三档，只给功能层）
+
+| 令牌 | Solid | Soft | Glass |
+|---|---|---|---|
+| `--vig-mat-blur` / `--vig-mat-sat` | `0` / `100%` | `14px` / `118%` | `26px` / `150%` |
+| `--vig-mat-fn-bg`（功能层） | `--vig-surface` | 82% surface | 44% surface |
+| `--vig-mat-card-bg`（内容层） | `--vig-surface` | 95% | 72% |
+| `--vig-mat-pop-bg`（弹层） | `--vig-surface` | 91% | 60% |
+| `--vig-mat-fn-hair`（上缘高光） | 透明 | 40% 白 | 86% 白 |
+| `--vig-mat-env`（环境色） | 无 | 朱红/冷蓝 8%/7% | 30%/28%/20% |
+
+- **放置**：功能层 = `.vig-head / .vig-nav / .vig-dock / .vig-composer / .vig-floating / .vig-modal / .vig-pop / .vig-toast / .vig-ps-float / .vig-ps-zoom / .vig-ps-layerbar`；内容层 = `.vig-main / .vig-card:not(.vig-nav) / .vig-ps-params / .vig-ps-layers`。内容层只微透光，不加第二层模糊。
+- **高光**：根节点代理 `pointermove`，把 `--vig-mat-mx/my` 写到当前玻璃面（每帧一次，仅精确指针）；`:focus-visible` 仍是墨色环。
+- **降级**：无 `backdrop-filter` → 94%/97%；`prefers-reduced-transparency` → 实色、去环境层；`forced-colors` → `Canvas/CanvasText`；`prefers-reduced-motion` → 关过渡。
+- **验收**：浅/深/窄栏/画布浮层各一张，见 `docs/preview/theme/`；正文 ≥ 4.5∶1，三级文字在玻璃上不低于 3∶1。
+
 ---
 
 ## 四、单组件样式规范

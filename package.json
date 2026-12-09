@@ -46,7 +46,8 @@
     "ruler": "node tools/ruler-check.mjs",
     "warp": "node tools/warp-check.mjs",
     "dock": "node tools/dock-check.mjs",
-    "guide": "node tools/guide-preview.mjs"
+    "guide": "node tools/guide-preview.mjs",
+    "preview:theme": "node tools/theme-preview.mjs"
   },
   "keywords": [
     "dsh",

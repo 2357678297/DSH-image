@@ -12,8 +12,12 @@
 - 设计说明见 [docs/DESIGN.md](docs/DESIGN.md)，界面预览见 [docs/preview](docs/preview)。
 - **UI 设计审计与样式规范见 [docs/UI-SPEC.md](docs/UI-SPEC.md)**（杂志极简白：纸白/墨黑/朱红、
   控件胶囊化、圆角 4 档、字号 5 档、动效 160ms；改前改后截图在 `docs/ui-audit/`）。
-- **主题系统（配色/圆角/字号/密度/自定义变量 + REST 接口）见 [docs/THEME.md](docs/THEME.md)**：
+- **主题系统（配色/圆角/字号/密度/材质/自定义变量 + REST 接口）见 [docs/THEME.md](docs/THEME.md)**：
   一份 `theme.json` 驱动全局，支持导出导入与严格校验，入口在「供应商管理 → 主题」。
+- **材质（实色 / 柔光 / 液态玻璃）**：功能层（导航、输入区、抽屉、浮层）按 `material` 换挡，
+  正文/表格留在内容层；深色自动派生，`prefers-reduced-transparency`、无 `backdrop-filter`、
+  强制对比度都有降级。主题页一键「套用液态玻璃预设」，
+  效果图在 [docs/preview/theme](docs/preview/theme)（`node tools/theme-preview.mjs` 生成）。
 
 ```
 dsh-plugin-velapi-image-go/
@@ -25,7 +29,8 @@ dsh-plugin-velapi-image-go/
 │   ├── DESIGN.md          设计说明与取舍
 │   ├── UI-SPEC.md         UI 审计结论 + token/组件样式规范（杂志极简白）
 │   ├── ui-audit/*.png     四页改前/改后截图（chat / library / ps / providers）
-│   └── preview/*.html|png 视图的静态预览（用真实组件渲染，含右侧栏开始页、上游报错那一屏、端点协议那一栏）
+│   ├── preview/*.html|png 视图的静态预览（用真实组件渲染，含右侧栏开始页、上游报错那一屏、端点协议那一栏）
+│   └── preview/theme/*.png 材质预览：浅色 / 深色 / 窄栏 / 图片处理 / 主题页
 ├── test/
 │   ├── host.test.mjs      宿主半边冒烟测试（离线 122 项 + --live 真图 5 项）
 │   ├── client.test.mjs    浏览器半边渲染测试（397 项）
@@ -34,6 +39,7 @@ dsh-plugin-velapi-image-go/
     ├── bundle.mjs         把 client.js 当 __ModuleLoader__ bundle 装进隔离上下文
     ├── markup.mjs         预览与测量共用的样例数据与页面骨架
     ├── preview.mjs        预览生成器（HTML + Chrome 截图）
+    ├── theme-preview.mjs  材质预览生成器（Solid / Soft / Glass，浅色与深色派生）
     ├── fit-check.mjs      适配性检查：各宽度下量 scrollWidth 有没有溢出，外加模型弹层越界、工具箱三栏折行
     ├── ps-check.mjs       工具箱真机检查：Chrome 里跑真 canvas，量每个动作改出来的像素与尺寸，并拆落盘 PNG 的 pHYs
     ├── ruler-check.mjs    鼠标实时矫正真机检查：挂真组件 + 派真 pointer 事件，看拖动时画面转不转、松手裁没裁

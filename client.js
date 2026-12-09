@@ -37,7 +37,7 @@ window.__ModuleLoader__.load({
 		const TAB_ID = "dsh-plugin-velapi-image-go";
 		const VIEW_KEY = "dsh.velapi-image-go.view";
 		// 与 package.json 的 version 对齐（界面「更新」入口显示它）
-		const PLUGIN_VERSION = "0.2.100-rev.197";
+		const PLUGIN_VERSION = "0.2.100-rev.196";
 		// 视频模型单独一套尺寸候选：和图片尺寸分开（用户要求「视频参数区分图片配置」）
 		const VIDEO_SIZES = ["1280x720", "1920x1080", "720x1280", "1080x1920"];
 		/* 视频参数按「比例 / 分辨率」分开选：像素 size 由两者组合（主流 API 里 OpenAI 用 size 像素、
@@ -280,6 +280,11 @@ function writeConvSetting(id, settings) {
 			"theme.shape": "形状与间距", "theme.radius": "圆角", "theme.radiusSm": "小圆角", "theme.gap": "间距",
 			"theme.type": "排版", "theme.fontSize": "字号", "theme.lineHeight": "行高", "theme.mono": "等宽字体",
 			"theme.density": "密度", "theme.density.compact": "紧凑", "theme.density.cozy": "标准", "theme.density.comfortable": "宽松",
+"theme.material": "材质", "theme.materialHint": "功能层（导航、输入区、浮层）用哪一档玻璃；正文、列表、表格始终留在实体内容层。",
+"theme.material.solid": "实色", "theme.material.solidHint": "不透明、渲染最省；低配与强制对比度下自动回到这一档。",
+"theme.material.soft": "柔光", "theme.material.softHint": "半透 + 适度模糊，日常默认，背景再乱也稳。",
+"theme.material.glass": "液态玻璃", "theme.material.glassHint": "高通透 + 边缘光，背景可控时最有质感。",
+"theme.presetGlass": "套用液态玻璃预设", "theme.presetHint": "只改草稿，点保存后生效。",
 			"theme.custom": "自定义变量", "theme.customHint": "以 --vig- 开头的 CSS 变量会直接写进工作台根节点，例如 --vig-chart-1: #ff8800。",
 			"theme.remove": "删除", "theme.add": "添加",
 			"theme.customKeyBad": "变量名必须以 --vig- 开头，只含小写字母、数字和连字符", "theme.customValueBad": "变量值不能为空",
@@ -848,6 +853,7 @@ function writeConvSetting(id, settings) {
 			"prov.storageMove": "迁移到…",
 			"update.check": "检查更新",
 			"update.title": "更新", "update.pulledLabel": "已拉取",
+			"update.staleBundle": "界面不是最新 · 需重启", "update.staleBundleHint": "页面刷新不会重载界面代码：请完全退出 DSH（含托盘）再打开。",
 			"update.latest": "已是最新版本",
 			"update.ready": "有新版本，按 PR 流程更新",
 			"update.behind": "远端有更新 {sha}，拉取后需重启 DSH",
@@ -1037,6 +1043,11 @@ function writeConvSetting(id, settings) {
 			"theme.shape": "Shape & spacing", "theme.radius": "Radius", "theme.radiusSm": "Small radius", "theme.gap": "Gap",
 			"theme.type": "Typography", "theme.fontSize": "Font size", "theme.lineHeight": "Line height", "theme.mono": "Mono font",
 			"theme.density": "Density", "theme.density.compact": "Compact", "theme.density.cozy": "Cozy", "theme.density.comfortable": "Comfortable",
+"theme.material": "Material", "theme.materialHint": "Which glass the functional layers use. Body copy, lists and tables always stay on the solid content layer.",
+"theme.material.solid": "Solid", "theme.material.solidHint": "Opaque and cheapest; the automatic fallback for low-end and forced colours.",
+"theme.material.soft": "Soft", "theme.material.softHint": "Translucent with a moderate blur — the everyday default.",
+"theme.material.glass": "Liquid Glass", "theme.material.glassHint": "High transparency with an edge light; best when the backdrop is controlled.",
+"theme.presetGlass": "Apply Liquid Glass preset", "theme.presetHint": "Draft only — save to apply.",
 			"theme.custom": "Custom variables", "theme.customHint": "Any CSS variable starting with --vig- is written to the workbench root, e.g. --vig-chart-1: #ff8800.",
 			"theme.remove": "Remove", "theme.add": "Add",
 			"theme.customKeyBad": "Name must start with --vig- and contain lowercase letters, digits or dashes", "theme.customValueBad": "Value cannot be empty",
@@ -1474,6 +1485,7 @@ function writeConvSetting(id, settings) {
 			"prov.storageMove": "Move to…",
 			"update.check": "Check for updates",
 			"update.title": "Update", "update.pulledLabel": "Pulled",
+			"update.staleBundle": "Stale UI · restart needed", "update.staleBundleHint": "Refreshing the page does not reload the client bundle. Quit DSH completely and reopen it.",
 			"update.latest": "You are on the latest version",
 			"update.ready": "Update available — shipped via PR flow",
 			"update.behind": "Remote has {sha} — pull then restart DSH",
@@ -1657,29 +1669,37 @@ function writeConvSetting(id, settings) {
 		const CSS = `
 .vig-root{
 	/* 纸白 / 墨黑 / 朱红：杂志极简白的三件套（黑白承担全部层级，朱红只做点缀） */
-	--vig-surface:#ffffff;--vig-surface-soft:#fafaf8;--vig-surface-sunken:#f2f2ee;
-	--vig-line:#e7e7e2;--vig-line-strong:#d9d9d2;
-	--vig-text:#0b0b0c;--vig-text-muted:#71717a;--vig-text-faint:#a1a1aa;
-	--vig-accent:#0b0b0c;--vig-accent-soft:#f2f2ee;--vig-accent-line:#d9d9d2;
+	/* 三层令牌：基础值 → 主题覆盖（--vig-theme-*，主题系统写在内联样式上）→ 语义值。
+	   组件只读语义层；没有主题时 var() 回落基础值，浅色/深色各有一套底。 */
+	--vig-surface:var(--vig-theme-surface,#ffffff);--vig-surface-soft:var(--vig-theme-surface-soft,#fafaf8);--vig-surface-sunken:var(--vig-theme-surface-sunken,#f2f2ee);
+	--vig-line:var(--vig-theme-line,#e7e7e2);--vig-line-strong:var(--vig-theme-line-strong,#d9d9d2);
+	--vig-text:var(--vig-theme-text,#0b0b0c);--vig-text-muted:var(--vig-theme-text-muted,#71717a);--vig-text-faint:var(--vig-theme-text-faint,#a1a1aa);
+	--vig-accent:var(--vig-theme-accent,#0b0b0c);--vig-accent-soft:var(--vig-theme-accent-soft,#f2f2ee);--vig-accent-line:var(--vig-theme-accent-line,#d9d9d2);
 	--vig-danger:#d92121;--vig-ok:#15803d;--vig-signal:#ff3a00;
 	--vig-ring:rgba(11,11,12,.14);
-	--vig-r-card:18px;--vig-r-tile:12px;--vig-r-pill:999px;--vig-r-input:12px;--vig-r-sheet:20px;
+	--vig-r-card:var(--vig-theme-radius,18px);--vig-r-tile:var(--vig-theme-radius-sm,12px);--vig-r-pill:999px;--vig-r-input:var(--vig-theme-radius-sm,12px);--vig-r-sheet:calc(var(--vig-r-card) + 2px);
 	--vig-shadow:0 1px 2px rgba(11,11,12,.04);--vig-shadow-soft:none;
 	--vig-sh-2:0 18px 40px -12px rgba(11,11,12,.18);
+	/* 材质令牌（基础值）：Solid 为默认；Soft/Glass 在 [data-vig-material] 里改这几项。 */
+	--vig-mat-blur:0px;--vig-mat-sat:100%;
+	--vig-mat-fn-bg:var(--vig-surface);--vig-mat-fn-edge:var(--vig-line);
+	--vig-mat-fn-hair:transparent;--vig-mat-fn-spec:transparent;--vig-mat-fn-sheen:transparent;--vig-mat-fn-shadow:none;
+	--vig-mat-card-bg:var(--vig-surface);--vig-mat-pop-bg:var(--vig-surface);
+	--vig-mat-env:none;--vig-mat-mx:50%;--vig-mat-my:0%;
 	--vig-dur:160ms;--vig-ease:cubic-bezier(.2,.7,.2,1);
 	--vig-font:Inter,"Helvetica Neue",Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
 	--vig-font-display:"Libre Bodoni",Georgia,"Songti SC","SimSun",serif;
-	--vig-gap:12px;--vig-gap-lg:16px;
+	--vig-gap:var(--vig-theme-gap,12px);--vig-gap-lg:calc(var(--vig-gap) + 4px);
 	box-sizing:border-box;position:relative;display:flex;flex-direction:column;gap:10px;
 	height:100%;min-height:0;width:100%;min-width:0;
-	color:var(--vig-text);font:inherit;font-family:var(--vig-font);font-size:13px;line-height:1.6;
+	color:var(--vig-text);font:inherit;font-family:var(--vig-font);font-size:var(--vig-theme-font-size,13px);line-height:var(--vig-theme-line-height,1.6);
 	font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
 }
 body[data-ds-dark-theme] .vig-root{
-	--vig-surface:#141416;--vig-surface-soft:#191a1c;--vig-surface-sunken:#202023;
-	--vig-line:#2a2a2e;--vig-line-strong:#37373c;
-	--vig-text:#f4f4f2;--vig-text-muted:#a1a1aa;--vig-text-faint:#71717a;
-	--vig-accent:#f4f4f2;--vig-accent-soft:#232326;--vig-accent-line:#3d3d42;
+	--vig-surface:var(--vig-theme-surface-dark,#141416);--vig-surface-soft:var(--vig-theme-surface-soft-dark,#191a1c);--vig-surface-sunken:var(--vig-theme-surface-sunken-dark,#202023);
+	--vig-line:var(--vig-theme-line-dark,#2a2a2e);--vig-line-strong:var(--vig-theme-line-strong-dark,#37373c);
+	--vig-text:var(--vig-theme-text-dark,#f4f4f2);--vig-text-muted:var(--vig-theme-text-muted-dark,#a1a1aa);--vig-text-faint:var(--vig-theme-text-faint-dark,#71717a);
+	--vig-accent:var(--vig-theme-accent-dark,#f4f4f2);--vig-accent-soft:var(--vig-theme-accent-soft-dark,#232326);--vig-accent-line:var(--vig-theme-accent-line-dark,#3d3d42);
 	--vig-signal:#ff5a2b;--vig-ring:rgba(244,244,242,.18);
 	--vig-shadow:0 1px 2px rgba(0,0,0,.4);--vig-shadow-soft:none;
 	--vig-sh-2:0 18px 40px -12px rgba(0,0,0,.55);
@@ -3243,6 +3263,168 @@ body[data-ds-dark-theme] .vig-bottom-jump{background:rgba(26,26,28,.94);border-c
 .vig-json-empty{padding:16px;text-align:center;font-size:12px;color:var(--vig-text-muted)}
 .vig-json-row-del{justify-self:center;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--vig-text-faint);font-size:14px;line-height:1;cursor:pointer}
 .vig-json-row-del:hover{background:var(--vig-surface-sunken);color:#d92121}
+
+/* ================================================================== *
+ * 材质：Solid（默认）/ Soft（柔光）/ Glass（液态玻璃）
+ * 只作用在功能层：导航、输入区、抽屉、浮层、弹层、提示条。
+ * 正文、列表、表格、图片留在内容层，只微透光、不再叠第二层模糊。
+ * ================================================================== */
+.vig-root[data-vig-material="soft"]{
+	--vig-mat-blur:14px;--vig-mat-sat:118%;
+	--vig-mat-fn-bg:color-mix(in srgb,var(--vig-surface) 82%,transparent);
+	--vig-mat-fn-edge:color-mix(in srgb,var(--vig-line) 86%,transparent);
+	--vig-mat-fn-hair:color-mix(in srgb,#ffffff 40%,transparent);
+	--vig-mat-fn-spec:color-mix(in srgb,#ffffff 26%,transparent);
+	--vig-mat-fn-sheen:color-mix(in srgb,#ffffff 22%,transparent);
+	--vig-mat-fn-shadow:0 14px 38px -26px rgba(60,50,40,.34);
+	--vig-mat-card-bg:color-mix(in srgb,var(--vig-surface) 95%,transparent);
+	--vig-mat-pop-bg:color-mix(in srgb,var(--vig-surface) 91%,transparent);
+	--vig-mat-env:
+		radial-gradient(120% 92% at 2% -14%,color-mix(in srgb,var(--vig-signal) 8%,transparent),transparent 58%),
+		radial-gradient(88% 70% at 104% 0%,color-mix(in srgb,#7391ff 7%,transparent),transparent 60%);
+}
+.vig-root[data-vig-material="glass"]{
+	--vig-mat-blur:26px;--vig-mat-sat:150%;
+	--vig-mat-fn-bg:color-mix(in srgb,var(--vig-surface) 44%,transparent);
+	--vig-mat-fn-edge:color-mix(in srgb,var(--vig-line) 82%,transparent);
+	--vig-mat-fn-hair:color-mix(in srgb,#ffffff 86%,transparent);
+	--vig-mat-fn-spec:color-mix(in srgb,#ffffff 62%,transparent);
+	--vig-mat-fn-sheen:color-mix(in srgb,#ffffff 40%,transparent);
+	--vig-mat-fn-shadow:0 20px 44px -22px rgba(74,52,32,.5);
+	--vig-mat-card-bg:color-mix(in srgb,var(--vig-surface) 72%,transparent);
+	--vig-mat-pop-bg:color-mix(in srgb,var(--vig-surface) 60%,transparent);
+	--vig-mat-env:
+		radial-gradient(58% 64% at 10% 22%,color-mix(in srgb,var(--vig-signal) 30%,transparent),transparent 66%),
+		radial-gradient(54% 58% at 94% 6%,color-mix(in srgb,#5d7bff 28%,transparent),transparent 68%),
+		radial-gradient(64% 52% at 46% 108%,color-mix(in srgb,#17966b 20%,transparent),transparent 70%),
+		radial-gradient(120% 120% at 50% 50%,color-mix(in srgb,#fff6ea 55%,transparent),transparent 100%);
+}
+body[data-ds-dark-theme] .vig-root[data-vig-material="soft"]{
+	--vig-mat-fn-hair:color-mix(in srgb,#ffffff 10%,transparent);
+	--vig-mat-fn-spec:color-mix(in srgb,#ffffff 8%,transparent);
+	--vig-mat-fn-sheen:color-mix(in srgb,#ffffff 7%,transparent);
+	--vig-mat-fn-shadow:0 14px 38px -26px rgba(0,0,0,.6);
+	--vig-mat-env:
+		radial-gradient(120% 92% at 2% -14%,color-mix(in srgb,var(--vig-signal) 12%,transparent),transparent 58%),
+		radial-gradient(88% 70% at 104% 0%,color-mix(in srgb,#5f7bff 12%,transparent),transparent 60%);
+}
+body[data-ds-dark-theme] .vig-root[data-vig-material="glass"]{
+	--vig-mat-fn-bg:color-mix(in srgb,var(--vig-surface) 46%,transparent);
+	--vig-mat-fn-edge:color-mix(in srgb,var(--vig-line) 80%,transparent);
+	--vig-mat-fn-hair:color-mix(in srgb,#ffffff 17%,transparent);
+	--vig-mat-fn-spec:color-mix(in srgb,#ffffff 13%,transparent);
+	--vig-mat-fn-sheen:color-mix(in srgb,#ffffff 10%,transparent);
+	--vig-mat-fn-shadow:0 20px 46px -24px rgba(0,0,0,.75);
+	--vig-mat-card-bg:color-mix(in srgb,var(--vig-surface) 74%,transparent);
+	--vig-mat-pop-bg:color-mix(in srgb,var(--vig-surface) 62%,transparent);
+	--vig-mat-env:
+		radial-gradient(96% 78% at -8% -14%,color-mix(in srgb,var(--vig-signal) 30%,transparent),transparent 60%),
+		radial-gradient(72% 62% at 108% -8%,color-mix(in srgb,#4f6bff 30%,transparent),transparent 62%);
+}
+/* 环境层：给功能层一个可采样的底（品牌色只做弱染色），内容层压在它上面。 */
+:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]){
+	background-color:var(--vig-surface);
+	background-image:var(--vig-mat-env);
+	background-repeat:no-repeat;
+}
+/* 内容层：微透光、不加模糊，正文与表格的对比度保持稳定。 */
+:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-main,.vig-card:not(.vig-nav),.vig-ps-params,.vig-ps-layers){
+	background-color:var(--vig-mat-card-bg);
+}
+/* 常驻功能层：半透色层 + 背景模糊 + 内描边 + 贴身短阴影。 */
+:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-head,.vig-nav,.vig-dock,.vig-composer,.vig-floating,.vig-ps-float,.vig-ps-zoom,.vig-ps-layerbar,.vig-ps-aside-toggle){
+	background-color:var(--vig-mat-fn-bg);
+	background-image:
+		linear-gradient(118deg,transparent 30%,var(--vig-mat-fn-sheen,transparent) 44%,transparent 58%),
+		radial-gradient(130% 100% at var(--vig-mat-mx) var(--vig-mat-my),var(--vig-mat-fn-spec),transparent 62%);
+	border-color:var(--vig-mat-fn-edge);
+	box-shadow:inset 0 1px 0 var(--vig-mat-fn-hair),inset 0 -1px 0 rgba(11,11,12,.06),var(--vig-mat-fn-shadow);
+	-webkit-backdrop-filter:blur(var(--vig-mat-blur)) saturate(var(--vig-mat-sat));
+	backdrop-filter:blur(var(--vig-mat-blur)) saturate(var(--vig-mat-sat));
+}
+/* 临时层与弹层：比常驻功能层更实一点，避免「玻璃叠玻璃」糊成一片。 */
+:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-modal,.vig-pop,.vig-ctx-pop,.vig-tools-pop,.vig-note-pop,.vig-picker,.vig-viewer,.vig-muse-sheet,.vig-json-modal){
+	background-color:var(--vig-mat-pop-bg);
+	background-image:
+		linear-gradient(118deg,transparent 34%,var(--vig-mat-fn-sheen,transparent) 47%,transparent 60%),
+		radial-gradient(130% 100% at var(--vig-mat-mx) var(--vig-mat-my),var(--vig-mat-fn-spec),transparent 64%);
+	border-color:var(--vig-mat-fn-edge);
+	box-shadow:inset 0 1px 0 var(--vig-mat-fn-hair),inset 0 -1px 0 color-mix(in srgb,rgba(11,11,12,.06) 100%,transparent),var(--vig-mat-fn-shadow);
+	-webkit-backdrop-filter:blur(var(--vig-mat-blur)) saturate(var(--vig-mat-sat));
+	backdrop-filter:blur(var(--vig-mat-blur)) saturate(var(--vig-mat-sat));
+}
+/* 提示条跟着强调色走，只把透明度和边缘光调成玻璃。 */
+:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) .vig-toast{
+	background-color:color-mix(in srgb,var(--vig-accent) 94%,transparent);
+	box-shadow:inset 0 1px 0 color-mix(in srgb,#ffffff 22%,transparent),var(--vig-mat-fn-shadow);
+	-webkit-backdrop-filter:blur(14px) saturate(130%);
+	backdrop-filter:blur(14px) saturate(130%);
+}
+/* 导航项：悬停是一层薄玻璃，选中是强调色玻璃。 */
+:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) .vig-nav-item:hover{
+	background-color:color-mix(in srgb,var(--vig-surface-sunken) 72%,transparent);
+}
+:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) .vig-nav-item.is-on{
+	background-color:color-mix(in srgb,var(--vig-accent) 92%,transparent);
+	box-shadow:inset 0 1px 0 color-mix(in srgb,#ffffff 26%,transparent);
+}
+
+/* ---- 降级：取不到背景模糊、用户要求减少透明、强制对比度 ---- */
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+	.vig-root[data-vig-material="glass"]{
+		--vig-mat-fn-bg:color-mix(in srgb,var(--vig-surface) 94%,transparent);
+		--vig-mat-pop-bg:color-mix(in srgb,var(--vig-surface) 97%,transparent);
+		--vig-mat-card-bg:var(--vig-surface);
+	}
+}
+@media (prefers-reduced-transparency:reduce){
+	:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]){
+		--vig-mat-fn-bg:var(--vig-surface);--vig-mat-pop-bg:var(--vig-surface);--vig-mat-card-bg:var(--vig-surface);
+		--vig-mat-blur:0px;--vig-mat-fn-spec:transparent;--vig-mat-env:none;
+	}
+}
+@media (forced-colors:active){
+	:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-nav,.vig-dock,.vig-composer,.vig-floating,.vig-modal,.vig-pop,.vig-toast){
+		background-color:Canvas;border:1px solid CanvasText;box-shadow:none;
+		-webkit-backdrop-filter:none;backdrop-filter:none;
+	}
+}
+@media (prefers-reduced-motion:reduce){
+	:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-nav,.vig-dock,.vig-composer,.vig-modal,.vig-pop){
+		transition-duration:0.01ms;
+	}
+}
+
+/* ---- 主题页的材质选择卡片 ---- */
+.vig-mat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.vig-mat-opt{display:flex;flex-direction:column;gap:6px;padding:8px;text-align:left;border:1px solid var(--vig-line);border-radius:12px;background:var(--vig-surface);transition:border-color 160ms var(--vig-ease),box-shadow 160ms var(--vig-ease)}
+.vig-mat-opt:hover{border-color:var(--vig-line-strong)}
+.vig-mat-opt.is-on{border-color:var(--vig-accent);box-shadow:inset 0 0 0 1px var(--vig-accent)}
+.vig-mat-demo{position:relative;display:block;height:64px;overflow:hidden;border:1px solid var(--vig-line);border-radius:9px;
+	background:
+		radial-gradient(80% 100% at 8% 0%,color-mix(in srgb,var(--vig-signal) 40%,transparent),transparent 64%),
+		radial-gradient(90% 110% at 98% 110%,color-mix(in srgb,#7391ff 38%,transparent),transparent 66%),
+		radial-gradient(70% 90% at 50% 50%,color-mix(in srgb,var(--vig-ok) 18%,transparent),transparent 70%),
+		var(--vig-surface);
+}
+.vig-mat-demo::before,.vig-mat-demo::after{content:"";position:absolute;z-index:0;display:block}
+.vig-mat-demo::before{left:16px;top:17px;width:26px;height:26px;border-radius:50%;background:var(--vig-signal);opacity:.9}
+.vig-mat-demo::after{right:18px;bottom:13px;width:30px;height:22px;border-radius:6px;background:#5d7bff;opacity:.9}
+.vig-mat-demo span{position:absolute;z-index:1;left:7px;right:7px;height:12px;border:1px solid var(--vig-line);border-radius:5px;background:var(--vig-surface)}
+.vig-mat-demo span:nth-child(1){top:8px}
+.vig-mat-demo span:nth-child(2){top:26px;right:30px;left:30px}
+.vig-mat-demo span:nth-child(3){top:44px;right:52px}
+.vig-mat-demo[data-mat="soft"] span{
+	background:color-mix(in srgb,var(--vig-surface) 88%,transparent);
+	-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.vig-mat-demo[data-mat="glass"] span{
+	background:color-mix(in srgb,var(--vig-surface) 58%,transparent);
+	-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);
+	box-shadow:inset 0 1px 0 color-mix(in srgb,#ffffff 55%,transparent),0 6px 14px -10px rgba(11,11,12,.5);
+}
+.vig-mat-name{font-size:12px;font-weight:600}
+.vig-mat-hint{font-size:10.5px;line-height:1.45;color:var(--vig-text-faint)}
 
 `;
 
@@ -5245,30 +5427,65 @@ const PANEL_ID = "velapi-image-go";
 		}
 
 		/** 创作流程里的「思考结果」卡：可编辑提示词，然后执行 / 用原文 / 丢弃。 */
-		/** 把主题写成 CSS 变量：<html> 与工作台根节点都写，弹层 portal 也能生效。 */
+		const THEME_MATERIALS = ["solid", "soft", "glass"];
+		const THEME_VAR_PAIRS = [
+			["accent", "--vig-theme-accent"],
+			["accentSoft", "--vig-theme-accent-soft"],
+			["accentLine", "--vig-theme-accent-line"],
+			["surface", "--vig-theme-surface"],
+			["surfaceSoft", "--vig-theme-surface-soft"],
+			["surfaceSunken", "--vig-theme-surface-sunken"],
+			["line", "--vig-theme-line"],
+			["text", "--vig-theme-text"],
+			["textMuted", "--vig-theme-text-muted"],
+			["textFaint", "--vig-theme-text-faint"]
+		];
+
+		/**
+		 * 深色派生：一份色板同时喂浅色和深色两套语义值。
+		 * 不派生的话，深色宿主会被主题里的浅色面板刷白；派生后深色只是同一套颜色的低明度版本。
+		 */
+		function themeDarkValue(key, value) {
+			switch (key) {
+				case "surface": return `color-mix(in srgb, ${value} 16%, #101012)`;
+				case "surfaceSoft": return `color-mix(in srgb, ${value} 20%, #101012)`;
+				case "surfaceSunken": return `color-mix(in srgb, ${value} 24%, #101012)`;
+				case "accentSoft": return `color-mix(in srgb, ${value} 22%, #101012)`;
+				case "accentLine": return `color-mix(in srgb, ${value} 44%, #101012)`;
+				case "line": return `color-mix(in srgb, ${value} 34%, #101012)`;
+				case "text": return `color-mix(in srgb, ${value} 12%, #ffffff)`;
+				case "textMuted": return `color-mix(in srgb, ${value} 26%, #ffffff)`;
+				case "textFaint": return `color-mix(in srgb, ${value} 40%, #ffffff)`;
+				default: return value;
+			}
+		}
+
+		/**
+		 * 把主题写成 CSS 变量：--vig-theme-*（浅色）+ --vig-theme-*-dark（深色派生）。
+		 * 语义层（--vig-surface 等）在 CSS 里 var() 回落，所以写 <html>、[data-vig-root] 和
+		 * .vig-root 三处：弹层 portal 到 body，只写 html 会在 .vig-root 自己的声明处被挡住。
+		 */
 		function applyThemeVars(theme) {
 			if (!theme) return;
-			const vars = {
-				"--vig-accent": theme.tokens?.accent,
-				"--vig-accent-soft": theme.tokens?.accentSoft,
-				"--vig-accent-line": theme.tokens?.accentLine,
-				"--vig-surface": theme.tokens?.surface,
-				"--vig-surface-soft": theme.tokens?.surfaceSoft,
-				"--vig-surface-sunken": theme.tokens?.surfaceSunken,
-				"--vig-line": theme.tokens?.line,
-				"--vig-text": theme.tokens?.text,
-				"--vig-text-muted": theme.tokens?.textMuted,
-				"--vig-text-faint": theme.tokens?.textFaint,
-				"--vig-theme-radius": theme.shape?.radius !== undefined ? theme.shape.radius + "px" : undefined,
-				"--vig-theme-radius-sm": theme.shape?.radiusSm !== undefined ? theme.shape.radiusSm + "px" : undefined,
-				"--vig-theme-gap": theme.shape?.gap !== undefined ? theme.shape.gap + "px" : undefined,
-				"--vig-theme-font-size": theme.typography?.fontSize !== undefined ? theme.typography.fontSize + "px" : undefined,
-				"--vig-theme-line-height": theme.typography?.lineHeight !== undefined ? String(theme.typography.lineHeight) : undefined,
-				"--vig-theme-mono": theme.typography?.monoFont || undefined,
-				...(theme.custom || {})
-			};
-			const targets = [document.documentElement];
-			for (const el of document.querySelectorAll("[data-vig-root='1']")) targets.push(el);
+			const vars = { ...(theme.custom || {}) };
+			const tokens = theme.tokens || {};
+			for (const [key, name] of THEME_VAR_PAIRS) {
+				const value = tokens[key];
+				if (!value) continue;
+				vars[name] = value;
+				vars[name + "-dark"] = themeDarkValue(key, value);
+			}
+			const shape = theme.shape || {};
+			const typo = theme.typography || {};
+			if (shape.radius !== undefined) vars["--vig-theme-radius"] = shape.radius + "px";
+			if (shape.radiusSm !== undefined) vars["--vig-theme-radius-sm"] = shape.radiusSm + "px";
+			if (shape.gap !== undefined) vars["--vig-theme-gap"] = shape.gap + "px";
+			if (typo.fontSize !== undefined) vars["--vig-theme-font-size"] = typo.fontSize + "px";
+			if (typo.lineHeight !== undefined) vars["--vig-theme-line-height"] = String(typo.lineHeight);
+			if (typo.monoFont) vars["--vig-theme-mono"] = typo.monoFont;
+			const material = THEME_MATERIALS.includes(theme.material) ? theme.material : "solid";
+			const targets = new Set([document.documentElement]);
+			for (const el of document.querySelectorAll("[data-vig-root='1'], .vig-root")) targets.add(el);
 			for (const target of targets) {
 				for (const [key, value] of Object.entries(vars)) {
 					if (!value) continue;
@@ -5276,7 +5493,81 @@ const PANEL_ID = "velapi-image-go";
 				}
 				target.dataset.vigMode = theme.mode || "auto";
 				target.dataset.vigDensity = theme.density || "cozy";
+				target.dataset.vigMaterial = material;
 			}
+		}
+
+		/**
+		 * 玻璃高光跟随指针：只在精确指针设备上跑，每帧最多算一次。
+		 * 不给每个组件挂事件，统一在根节点上代理。
+		 */
+		const GLASS_SURFACES = ".vig-nav,.vig-dock,.vig-composer,.vig-modal,.vig-pop,.vig-ctx-pop,.vig-tools-pop,.vig-note-pop,.vig-picker,.vig-viewer,.vig-muse-sheet,.vig-json-modal,.vig-toast,.vig-ps-float,.vig-ps-zoom,.vig-ps-layerbar";
+		function installGlassSpecular(root) {
+			if (!root || typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
+			if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return () => {};
+			let frame = 0;
+			let pending = null;
+			let active = null;
+			const clear = (el) => {
+				if (!el) return;
+				el.style.removeProperty("--vig-mat-mx");
+				el.style.removeProperty("--vig-mat-my");
+			};
+			const paint = () => {
+				frame = 0;
+				if (!pending || !active) return;
+				const rect = active.getBoundingClientRect();
+				if (!rect.width || !rect.height) return;
+				const mx = Math.max(0, Math.min(100, ((pending.x - rect.left) / rect.width) * 100));
+				const my = Math.max(0, Math.min(100, ((pending.y - rect.top) / rect.height) * 100));
+				active.style.setProperty("--vig-mat-mx", `${mx.toFixed(1)}%`);
+				active.style.setProperty("--vig-mat-my", `${my.toFixed(1)}%`);
+			};
+			const onMove = (event) => {
+				const next = event.target instanceof Element ? event.target.closest(GLASS_SURFACES) : null;
+				if (active && active !== next) clear(active);
+				active = next;
+				if (!next) return;
+				pending = { x: event.clientX, y: event.clientY };
+				if (!frame) frame = window.requestAnimationFrame(paint);
+			};
+			const onLeave = () => { clear(active); active = null; pending = null; };
+			root.addEventListener("pointermove", onMove, { passive: true });
+			root.addEventListener("pointerleave", onLeave, { passive: true });
+			return () => {
+				root.removeEventListener("pointermove", onMove);
+				root.removeEventListener("pointerleave", onLeave);
+				if (frame) window.cancelAnimationFrame(frame);
+			};
+		}
+
+		const MATERIAL_OPTIONS = [
+			["solid", "theme.material.solid", "theme.material.solidHint"],
+			["soft", "theme.material.soft", "theme.material.softHint"],
+			["glass", "theme.material.glass", "theme.material.glassHint"]
+		];
+
+		/** 液态玻璃预设：暖纸底 + 大圆角 + 玻璃功能层。只在草稿里生效，点保存才落盘。 */
+		const GLASS_THEME_PRESET = {
+			material: "glass",
+			tokens: {
+				accent: "#0b0b0c", accentSoft: "#ece7da", accentLine: "#d7d0bd",
+				surface: "#fbf9f4", surfaceSoft: "#f5f1e7", surfaceSunken: "#ebe5d6",
+				line: "#e2dbca", text: "#0b0b0c", textMuted: "#564f45", textFaint: "#776f63"
+			},
+			shape: { radius: 22, radiusSm: 14, gap: 12 },
+			typography: { fontSize: 13, lineHeight: 1.6 }
+		};
+
+		function glassThemePreset(theme) {
+			const base = theme || {};
+			return {
+				...base,
+				material: "glass",
+				tokens: { ...(base.tokens || {}), ...GLASS_THEME_PRESET.tokens },
+				shape: { ...(base.shape || {}), ...GLASS_THEME_PRESET.shape },
+				typography: { ...GLASS_THEME_PRESET.typography, ...(base.typography || {}) }
+			};
 		}
 
 		/** 主题配置：模式 / 色板 / 形状 / 字号 / 密度 / 自定义变量 / 导入导出。 */
@@ -5362,6 +5653,27 @@ const PANEL_ID = "velapi-image-go";
 								key: value, className: "vig-btn" + (theme.density === value ? " is-primary" : ""), "data-theme-density": value,
 								onClick: () => patch({ ...theme, density: value })
 							}, t("theme.density." + value))))),
+					h("section", { className: "vig-theme-section" },
+						h("h3", null, t("theme.material")),
+						h("p", { className: "vig-muted" }, t("theme.materialHint")),
+						h("div", { className: "vig-mat-grid" },
+							MATERIAL_OPTIONS.map(([value, labelKey, hintKey]) =>
+								h("button", {
+									key: value, type: "button",
+									className: "vig-mat-opt" + ((theme.material || "solid") === value ? " is-on" : ""),
+									"data-theme-material": value,
+									"aria-pressed": (theme.material || "solid") === value ? "true" : "false",
+									onClick: () => patch({ ...theme, material: value })
+								},
+									h("span", { className: "vig-mat-demo", "data-mat": value }, h("span", null), h("span", null), h("span", null)),
+									h("span", { className: "vig-mat-name" }, t(labelKey)),
+									h("span", { className: "vig-mat-hint" }, t(hintKey))))),
+						h("div", { className: "vig-theme-row" },
+							h("button", {
+								type: "button", className: "vig-btn", "data-theme-preset": "glass",
+								onClick: () => patch(glassThemePreset(theme))
+							}, t("theme.presetGlass")),
+							h("span", { className: "vig-muted" }, t("theme.presetHint")))),
 					h("section", { className: "vig-theme-section" },
 						h("h3", null, t("theme.custom")),
 						h("p", { className: "vig-muted" }, t("theme.customHint")),
@@ -7948,7 +8260,10 @@ const PANEL_ID = "velapi-image-go";
 											{ url: src?.orig || src?.thumb || "", name: `${group.code} · ${group.name} (${src?.angle || ""}) · 白模` },
 											...(src?.depth ? [{ url: src.depth, name: `${group.code} · ${src.angle || ""} · 深度图` }] : [])
 										], 0, "library")
-									}, h("img", { src: show(src) || "", alt: "", loading: "lazy", decoding: "async" })),
+									}, h("img", {
+										src: show(src) || "", alt: "", loading: "lazy", decoding: "async",
+										style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", objectPosition: "center", display: "block" }
+									})),
 									h("button", {
 										type: "button", className: "vig-pose-add", "data-pose-add": group.code,
 										onClick: () => void actions.addPoseToReference({ ...(src || {}), code: group.code, name: group.name })
@@ -7963,7 +8278,10 @@ const PANEL_ID = "velapi-image-go";
 											title: value, disabled: !hit,
 											onClick: () => setPicked((current) => ({ ...current, [group.code]: value }))
 										},
-											hit ? h("img", { src: show(hit), alt: value, loading: "lazy" }) : null,
+											hit ? h("img", {
+												src: show(hit), alt: value, loading: "lazy",
+												style: { width: "100%", height: "30px", objectFit: "contain", objectPosition: "center", background: "var(--vig-surface-sunken)", borderRadius: 3, display: "block" }
+											}) : null,
 											h("span", null, value));
 									})));
 						}),
@@ -14225,7 +14543,11 @@ h(
 			const updateInfoRef = useRef(null), buildEpoch = useRef(0);
 			const [build, setBuild] = useState({ version:PLUGIN_VERSION, sha:"" });
 			const shortSha = value => /^[0-9a-f]{7,64}$/i.test(value || "") ? value.slice(0,7).toLowerCase() : "";
-			const buildLabel = [build.version ? `v${build.version.replace(/^(\d+\.\d+\.\d+)-rev\.(\d+)$/, "$1.$2")}` : t("update.pulledLabel"), build.sha].filter(Boolean).join(" · ");
+			const bundleVersion = PLUGIN_VERSION.replace(/^(\d+\.\d+\.\d+)-rev\.(\d+)$/, "$1.$2");
+			const hostVersion = build.version ? build.version.replace(/^(\d+\.\d+\.\d+)-rev\.(\d+)$/, "$1.$2") : "";
+			// 页面刷新不会重载 client bundle：宿主版本和 bundle 版本不一致就说明该重启 DSH 了
+			const staleBundle = Boolean(hostVersion) && hostVersion !== bundleVersion;
+			const buildLabel = [`宿主 ${hostVersion ? `v${hostVersion}` : t("update.pulledLabel")}`, `界面 v${bundleVersion}`, build.sha].filter(Boolean).join(" · ");
 			useEffect(() => {
 				let active = true; const initial = buildEpoch.current;
 				// 兼容尚未重载的 0.1.0 宿主：其 check 不识别 localOnly，remote="." 也只查本机仓库。
@@ -14417,6 +14739,27 @@ h(
 			const wide = useWide(rootRef);
 			const timers = useRef(new Map());
 			const [toasts, toast] = useToasts();
+
+			// 主题在挂载时就拉一次：以前只有主题页里才 set，刷新后颜色/材质不生效。
+			useEffect(() => {
+				let alive = true;
+				void (async () => {
+					try {
+						const payload = await call("/theme");
+						if (!alive || !payload?.theme) return;
+						setTheme(payload.theme);
+						setThemeDraftState(payload.theme);
+						setThemeJson(JSON.stringify(payload.theme, null, 2));
+						applyThemeVars(payload.theme);
+					} catch {
+						/* 老宿主没有 /theme：保持 Solid 默认材质 */
+					}
+				})();
+				return () => { alive = false; };
+			}, []);
+
+			// 玻璃高光跟随指针（只代理根节点，不逐组件挂事件）
+			useEffect(() => installGlassSpecular(rootRef.current), []);
 
 			useEffect(() => {
 				window.localStorage.setItem(VIEW_KEY, view);
@@ -16104,6 +16447,9 @@ h(
 									t("update.title")
 								),
 								h("span", { className: "vig-update-tag", title:buildLabel }, buildLabel),
+								staleBundle
+									? h("span", { className: "vig-update-tag", "data-stale-bundle": "1", title: t("update.staleBundleHint"), style: { color: "var(--vig-accent-line)" } }, t("update.staleBundle"))
+									: null,
 								h("div", { className: "vig-spacer" }),
 
 							),

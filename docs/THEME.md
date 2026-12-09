@@ -15,6 +15,7 @@
   "version": 1,
   "mode": "auto",
   "density": "cozy",
+  "material": "glass",
   "tokens": {
     "accent": "#3b82f6",
     "accentSoft": "#dbeafe",
@@ -39,6 +40,7 @@
 |---|---|---|---|---|
 | `mode` | string | `auto` / `light` / `dark` | `auto` | `auto` 跟随宿主当前外观；会写到根节点 `data-vig-mode` |
 | `density` | string | `compact` / `cozy` / `comfortable` | `cozy` | 密度档位，落到 `data-vig-density` |
+| `material` | string | `solid` / `soft` / `glass` | `solid` | 功能层材质，落到 `data-vig-material`；见第 2 节 |
 | `tokens.*` | color | `#rgb` `#rrggbb` `#rrggbbaa` `rgb()` `rgba()` | 见上 | 色板，直接映射成 CSS 变量 |
 | `shape.radius` | int | 0–32 | 10 | 主圆角（px） |
 | `shape.radiusSm` | int | 0–24 | 7 | 小圆角（px） |
@@ -50,6 +52,15 @@
 | `updatedAt` | string | ISO 时间 | — | 宿主持久化时自动写入，客户端只读 |
 
 ### token ⇒ CSS 变量映射
+
+主题只写 **覆盖层** 的变量（`--vig-theme-*`），语义层（`--vig-surface` 等）在 CSS 里 `var()` 回落：
+
+```
+基础值（CSS 里的字面色） → --vig-theme-*（主题写在内联样式上） → --vig-surface（组件只读这一层）
+```
+
+同一份色板会自动派生深色版本 `--vig-theme-*-dark`（`color-mix` 把明度压到深色底、文字提亮），
+所以宿主切到深色时不会出现「浅色主题把面板刷白」。派生配方在 `client.js` 的 `themeDarkValue()`。
 
 | token | CSS 变量 |
 |---|---|
@@ -71,9 +82,64 @@
 | `typography.monoFont` | `--vig-theme-mono` |
 | `custom` 里的每一条 | 原样写入（键必须 `--vig-` 开头） |
 
+> 变量写到 `<html>`、`[data-vig-root="1"]` 和 `.vig-root` 三处：弹层 portal 在 `body` 上，
+> 只写 `<html>` 会被 `.vig-root` 自己的语义声明挡住（这正是旧版「改了颜色没反应」的原因）。
+
 ---
 
-## 2. 接口
+## 2. 材质（material）
+
+功能层（导航、工具栏、输入区、抽屉、浮层、弹层、提示条）按 `material` 选三档；
+正文、列表、表格、图片始终留在内容层，只微透光、不叠第二层模糊。
+
+| 值 | 外观 | 用在哪 |
+|---|---|---|
+| `solid` | 不透明 | 默认；低配、强制对比度、`prefers-reduced-transparency` 自动回到这一档 |
+| `soft` | 半透色层 + 14px 模糊 + 细边 | 日常功能层；背景再乱也稳 |
+| `glass` | 44% 底色 + 26px 模糊 + 饱和度 150% + 上亮下暗的内描边 + 环境色 | 背景可控时最有质感（液态玻璃预设） |
+
+实现要点：
+
+- 材质令牌也是三层：`--vig-mat-blur` / `--vig-mat-fn-bg` / `--vig-mat-fn-edge` / `--vig-mat-fn-hair` /
+  `--vig-mat-fn-spec` / `--vig-mat-card-bg` / `--vig-mat-pop-bg` / `--vig-mat-env`。
+- 内容层用 `--vig-mat-card-bg`（glass 下 72% 底色），功能层用 `--vig-mat-fn-bg`（glass 下 44%），
+  弹层用更实的 `--vig-mat-pop-bg`（68%），避免「玻璃叠玻璃」糊成一片。
+- 环境层是 `.vig-root` 上的极光渐变（品牌朱红 + 冷蓝 + 一点绿），功能层从它取样；
+  不靠宿主的背景，所以面板被放进任何容器都能成立。
+- 高光跟随指针：根节点代理 `pointermove`，每帧最多算一次，把 `--vig-mat-mx/my` 写到当前玻璃面上；
+  只在 `(hover: hover) and (pointer: fine)` 下启用，离开即清掉。
+- 降级：`@supports not (backdrop-filter…)` 提高不透明度；`prefers-reduced-transparency: reduce` 回到实色；
+  `forced-colors: active` 用 `Canvas/CanvasText` 描边；`prefers-reduced-motion: reduce` 关掉过渡。
+
+### 液态玻璃预设
+
+`主题 → 材质 → 套用液态玻璃预设` 会把下面这份草稿填进去（保存后才生效）：
+
+```json
+{
+  "version": 1,
+  "mode": "auto",
+  "density": "cozy",
+  "material": "glass",
+  "tokens": {
+    "accent": "#0b0b0c", "accentSoft": "#ece7da", "accentLine": "#d7d0bd",
+    "surface": "#fbf9f4", "surfaceSoft": "#f5f1e7", "surfaceSunken": "#ebe5d6",
+    "line": "#e2dbca", "text": "#0b0b0c", "textMuted": "#564f45", "textFaint": "#776f63"
+  },
+  "shape": { "radius": 22, "radiusSm": 14, "gap": 12 },
+  "typography": { "fontSize": 13, "lineHeight": 1.6, "monoFont": "" },
+  "custom": {}
+}
+```
+
+深色下不需要第二份色板：语义层会自动取 `--vig-theme-*-dark`。
+
+效果图（由 `node tools/theme-preview.mjs` 用真实组件渲染）：
+`docs/preview/theme/chat-glass.png`（浅色）、`chat-glass-dark.png`（深色派生）、`dock-glass.png`（440px 窄栏）、`ps-glass.png`（浮在画布上的工具条）、`theme-glass.png`（主题页）。
+
+---
+
+## 3. 接口
 
 所有接口都在插件前缀下：`/api/velapi-image-go`。示例里用 `$BASE` 代替：
 
@@ -95,6 +161,7 @@ GET /theme
   "schema": {
     "modes": ["auto", "light", "dark"],
     "densities": ["compact", "cozy", "comfortable"],
+    "materials": ["solid", "soft", "glass"],
     "tokens": ["accent", "accentSoft", "accentLine", "surface", "surfaceSoft", "surfaceSunken", "line", "text", "textMuted", "textFaint"]
   }
 }
@@ -158,7 +225,7 @@ Content-Type: application/json
 
 ---
 
-## 3. 校验规则
+## 4. 校验规则
 
 | 规则 | 处理 |
 |---|---|
@@ -169,6 +236,7 @@ Content-Type: application/json
 | 自定义变量值为空或含 `; { } < >` | `400` |
 | `tokens` 里出现未知键 | 忽略（不报错，兼容未来新增） |
 | `mode` / `density` 不在枚举内 | 回落默认值 `auto` / `cozy` |
+| `material` 不在 `solid/soft/glass` 内 | `400`，提示三档取值 |
 
 一次请求的多条问题会拼成一句话返回，例如：
 
@@ -178,7 +246,7 @@ Content-Type: application/json
 
 ---
 
-## 4. 示例
+## 5. 示例
 
 ### 4.1 深色 + 青色强调（直接下发）
 
@@ -227,7 +295,7 @@ curl -s -X POST "$BASE/theme/import" -H 'content-type: application/json' \
 
 ---
 
-## 5. 页面操作
+## 6. 页面操作
 
 **供应商管理 → 主题**：
 
@@ -238,6 +306,7 @@ curl -s -X POST "$BASE/theme/import" -H 'content-type: application/json' \
 | 形状与间距 | 三个滑杆（圆角 / 小圆角 / 间距），实时生效 |
 | 排版 | 字号、行高滑杆 + 等宽字体输入框 |
 | 密度 | 紧凑 / 标准 / 宽松 |
+| 材质 | 实色 / 柔光 / 液态玻璃（带缩略预览）+「套用液态玻璃预设」 |
 | 自定义变量 | 列表逐条编辑/删除；下方「变量名 + 值 + 添加」新增一条 |
 | 导入 / 导出 | 导出写剪贴板并填入文本框；把 JSON 贴进文本框后点「导入」 |
 
@@ -245,18 +314,22 @@ curl -s -X POST "$BASE/theme/import" -H 'content-type: application/json' \
 
 ---
 
-## 6. 实现要点
+## 7. 实现要点
 
-- 前端启动时 `GET /theme`，用 `applyThemeVars()` 把主题写成 CSS 变量；同时写 `data-vig-mode` / `data-vig-density`，方便用属性选择器做模式特化样式。
-- 变量写在 `document.documentElement` 与所有 `[data-vig-root="1"]` 节点上，保证弹层（portal 到 body）也吃到主题。
+- 前端启动时 `GET /theme`，用 `applyThemeVars()` 把主题写成 `--vig-theme-*` / `--vig-theme-*-dark`；
+  同时写 `data-vig-mode` / `data-vig-density` / `data-vig-material`，方便用属性选择器做模式与材质特化。
+- 变量写在 `document.documentElement`、`[data-vig-root="1"]` 和所有 `.vig-root` 上，保证弹层（portal 到 body）也吃到主题；
+  语义层用 `var(--vig-theme-…, 字面色)` 回落，所以没装主题时外观与旧版一致。
 - 主题与素材目录绑定：切换素材目录时 `theme.json` 路径同步切换，旧目录里的主题不会被带过去。
 - 形状/排版使用独立的 `--vig-theme-*` 变量，不与既有布局变量（如 `--vig-gap`）混用，避免主题一改就挤坏窄屏布局。
 
-## 7. 排错
+## 8. 排错
 
 | 现象 | 原因 / 处理 |
 |---|---|
-| 改了 `theme.json` 但界面没变 | 主题在页面加载时读取；刷新页面，或重新进一次主题页 |
+| 改了 `theme.json` 但界面没变 | 主题在页面加载时读取（挂载即拉一次）；刷新页面。旧版本地改动只写 `<html>`，会被 `.vig-root` 的语义声明挡住，现已在 `applyThemeVars()` 里补写 `.vig-root` |
+| 玻璃看起来是一块浅色板 | 宿主没有 `backdrop-filter`（旧 Chromium）或背景是纯色：提高 `--vig-mat-fn-bg` 的不透明度，或改用 `soft` |
+| 深色下颜色发灰发脏 | 用了自定义 `--vig-theme-*` 但没给深色值；让派生生效（不要自己写 `--vig-surface`），或直接设 `mode: "light"` 固定浅色 |
 | `POST /theme` 返回 `invalid_theme` | 看 `error` 里点名的字段，按第 3 节改 |
 | 窄屏下主题页拥挤 | `供应商管理 → 主题` 用的是面板宽度；窄面板下控制项会自动单列 |
 | 自定义变量没生效 | 键必须以 `--vig-` 开头；值不能含 `; { } < >`；且要对应到实际使用该变量的样式 |

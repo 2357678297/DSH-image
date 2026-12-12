@@ -2900,7 +2900,7 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-pose-mini.is-on{border-color:var(--vig-accent);background:var(--vig-accent-soft)}
 .vig-pose-mini.is-empty{opacity:.35;cursor:default}
 .vig-pose-body{display:flex;gap:10px;padding:0 12px 14px;min-height:0;flex:1;overflow:hidden}
-.vig-pose-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--vig-pose-card-w,297px),100%),var(--vig-pose-card-w,297px)));justify-content:space-between;grid-auto-rows:max-content;align-items:start;gap:12px;overflow:auto;align-content:start;flex:1;padding-right:4px;min-width:0}
+.vig-pose-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--vig-pose-card-w,288px),100%),var(--vig-pose-card-w,288px)));justify-content:space-between;grid-auto-rows:max-content;align-items:start;gap:12px;overflow:auto;align-content:start;flex:1;padding-right:4px;min-width:0}
 .vig-pose-card{display:flex;flex-direction:column;gap:4px;min-width:0;align-self:start;height:max-content;padding:0;border:1px solid var(--vig-line);border-radius:10px;background:var(--vig-surface);overflow:hidden}
 .vig-pose-card:hover{border-color:var(--vig-accent-line)}
 .vig-pose-more{grid-column:1/-1;display:flex;justify-content:center;padding:8px 0 2px}

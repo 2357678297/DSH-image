@@ -531,8 +531,15 @@ function writeConvSetting(id, settings) {
 			"rail.library": "图库",
 			"rail.notes": "信息",
 			"rail.jobs": "任务",
-			"chat.hint.title": "描述画面，或添加参考图开始创作",
-			"chat.hint.sub": "例如：生成一张产品图、场景图或风格图",
+			"chat.welcome.title": "今天想创作什么？",
+			"chat.welcome.product": "产品图",
+			"chat.welcome.productPrompt": "一瓶磨砂玻璃香水放在浅色石台上，暖色侧光穿过瓶身，简洁的影棚背景，突出材质和光影。",
+			"chat.welcome.scene": "电影场景",
+			"chat.welcome.scenePrompt": "雨后的午夜街道，暖色招牌在湿润路面上映出倒影，远处有一个撑伞的行人，低机位，电影感。",
+			"chat.welcome.poster": "设计海报",
+			"chat.welcome.posterPrompt": "一张以日出为主题的极简海报，用几何山脊、朱红色圆形与纸张纹理构图，留出标题位置。",
+			"chat.welcome.keepDraft": "已保留当前草稿。清空后可以选用示例。",
+			"chat.historyLoadFailed": "会话记录加载失败。",
 			"chat.placeholder": "描述你想要生成的图片内容；Ctrl+V 粘贴参考图。Enter 生成，Shift+Enter 换行。",
 			"chat.send": "生成",
 			"chat.sendKeys": "Enter 生成，Shift+Enter 换行",
@@ -546,7 +553,6 @@ function writeConvSetting(id, settings) {
 			"chat.sourceTool": "工具调用",
 			"chat.sourceApi": "外部接口",
 			"chat.session": "会话",
-			"chat.empty": "还没有生成记录，先写一句提示词试试。",
 			"chat.retry": "重试",
 			"chat.editPrompt": "编辑提示词（填回输入框）",
 			"chat.edited": "已填回输入框，改完再发",
@@ -1227,8 +1233,15 @@ function writeConvSetting(id, settings) {
 			"rail.library": "Library",
 			"rail.notes": "Notes",
 			"rail.jobs": "Jobs",
-			"chat.hint.title": "Describe what you need and generate images in chat",
-			"chat.hint.sub": "For example: a product shot, a scene, or a style sheet",
+			"chat.welcome.title": "What would you like to create?",
+			"chat.welcome.product": "Product shot",
+			"chat.welcome.productPrompt": "A frosted perfume bottle on a pale stone plinth. Warm side light through the glass, a clean studio background, and clearly defined materials and shadows.",
+			"chat.welcome.scene": "Film still",
+			"chat.welcome.scenePrompt": "A street just after a midnight rain. Warm shop signs reflected in the wet pavement and a distant figure with an umbrella. Low camera angle, cinematic framing.",
+			"chat.welcome.poster": "Poster design",
+			"chat.welcome.posterPrompt": "A minimal sunrise poster with geometric ridgelines, a vermilion sun, and subtle paper grain. Leave space for a headline.",
+			"chat.welcome.keepDraft": "Your draft is preserved. Clear it to use an example.",
+			"chat.historyLoadFailed": "Could not load this conversation’s history.",
 			"chat.placeholder": "Describe the image or paste a reference. Enter to generate, Shift+Enter for a new line.",
 			"chat.send": "Generate",
 			"chat.sendKeys": "Enter to generate, Shift+Enter for a new line",
@@ -1241,7 +1254,6 @@ function writeConvSetting(id, settings) {
 			"chat.sourceTool": "Tool call",
 			"chat.sourceApi": "External API",
 			"chat.session": "Session",
-			"chat.empty": "No generations yet — write a prompt to start.",
 			"chat.retry": "Retry",
 			"chat.editPrompt": "Edit prompt (load it back into the composer)",
 			"chat.edited": "Loaded back into the composer — tweak and send again",
@@ -1766,12 +1778,6 @@ body[data-ds-dark-theme] .vig-mark{background:var(--vig-accent);color:var(--vig-
 	border:1px solid var(--vig-line);border-radius:var(--vig-r-card);box-shadow:var(--vig-shadow-soft);overflow:hidden}
 .vig-main-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--vig-line)}
 .vig-main-body{flex:1;min-height:0;overflow:auto;padding:14px}
-.vig-hint{
-	display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--vig-r-tile);
-	background:var(--vig-accent-soft);border:1px solid var(--vig-accent-line);color:var(--vig-accent);
-}
-.vig-hint-title{font-weight:600;font-size:13px}
-.vig-hint-sub{color:var(--vig-text-muted);font-size:12px;margin-top:2px}
 
 /* 会话 */
 .vig-thread{display:flex;flex-direction:column;gap:14px;padding:16px 16px 4px}
@@ -2482,7 +2488,7 @@ body[data-ds-dark-theme] .vig-toast.is-err{background:rgba(48,26,30,.96)}
 .vig-block-title{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--vig-text-muted)}
 .vig-block-title:before{content:"";display:inline-block;width:12px;height:1px;background:var(--vig-accent);margin-right:8px;vertical-align:3px}
 .vig-label{font-size:11px;letter-spacing:.04em;color:var(--vig-text-muted)}
-.vig-muted,.vig-hint,.vig-hint-sub{font-size:12px;color:var(--vig-text-muted)}
+.vig-muted{font-size:12px;color:var(--vig-text-muted)}
 .vig-text{font-size:13.5px;line-height:1.65}
 .vig-tag,.vig-kbd-dot,.vig-block-title,.vig-shot-bar,.vig-viewer-meta,.vig-count{font-variant-numeric:tabular-nums}
 
@@ -3037,6 +3043,84 @@ body[data-ds-dark-theme] .vig-ctx-pop{background:rgba(20,20,22,.96)}
 .vig-root[data-compact="1"] .vig-main-body.vig-chat-feed{flex:0 1 auto;min-height:128px;height:clamp(180px,calc(var(--vig-host-height,100vh)*.47),600px);overflow:auto;scrollbar-gutter:stable}
 .vig-root[data-compact="1"] .vig-main:has([data-thinking-note]) .vig-chat-feed{height:clamp(128px,calc(var(--vig-host-height,100vh)*.47 - 64px),536px)}
 .vig-root[data-compact="1"] .vig-col:has(.vig-chat-feed){flex:0 0 auto!important}
+/* 空会话将输入框放到可用区域中央。消息流和输入组件保留原来的节点。 */
+.vig-chat-stage{display:contents}
+.vig-chat-stage.is-welcome{
+	flex:1 1 auto;min-height:0;min-width:0;overflow:auto;
+	display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(min-content,1fr) auto auto minmax(0,1fr);
+	justify-items:center;padding:24px 16px;
+	background:radial-gradient(ellipse 360px 230px at 50% 41%,color-mix(in srgb,var(--vig-signal) 7%,transparent),transparent);
+}
+.vig-chat-stage.is-welcome>.vig-chat-feed{display:none}
+.vig-chat-stage.is-welcome>.vig-composer{
+	grid-row:3;align-self:start;width:min(100%,720px);margin:0;
+}
+.vig-chat-stage>.vig-composer:has(textarea.vig-input:focus-visible){border-color:var(--vig-accent-line);box-shadow:0 0 0 2px var(--vig-ring)}
+.vig-chat-welcome{grid-row:1;align-self:end;width:min(100%,288px);min-width:0;container-type:inline-size}
+.vig-chat-welcome-title{
+	grid-row:2;width:min(100%,720px);margin:9px 0 7px;padding-inline:8px;text-align:end;
+	font-size:clamp(16px,2.4cqi,24px);font-weight:650;line-height:1.25;
+}
+.vig-welcome-art{position:relative;height:102px;margin:0 auto;isolation:isolate}
+.vig-welcome-sheet{
+	position:absolute;top:9px;left:calc(50% - 33px);width:66px;height:77px;padding:4px 4px 10px;border-radius:9px;
+	border:1px solid var(--vig-line-strong);background:var(--vig-surface);box-shadow:var(--vig-shadow);
+	transition:transform 240ms var(--vig-ease),box-shadow var(--vig-dur) var(--vig-ease);
+}
+.vig-welcome-sheet:before{content:"";display:block;width:100%;height:100%;border-radius:5px}
+.vig-welcome-sheet.is-left{transform:translate(-31px,6px) rotate(-14deg)}
+.vig-welcome-sheet.is-left:before{
+	background:repeating-linear-gradient(138deg,var(--vig-accent-soft) 0 7px,var(--vig-surface-soft) 7px 13px);
+}
+.vig-welcome-sheet.is-right{transform:translate(31px,5px) rotate(14deg)}
+.vig-welcome-sheet.is-right:before{
+	background:radial-gradient(ellipse at 62% 38%,var(--vig-accent-line) 0 27%,transparent 28%),var(--vig-surface-sunken);
+}
+.vig-welcome-sheet.is-front{transform:translateY(-4px) rotate(-3deg);box-shadow:var(--vig-sh-2)}
+.vig-welcome-sheet.is-front:before{
+	background:radial-gradient(circle at 64% 36%,var(--vig-signal) 0 16%,transparent 17%),
+		linear-gradient(145deg,transparent 56%,var(--vig-text-muted) 57% 67%,var(--vig-text) 68%),
+		linear-gradient(22deg,var(--vig-accent-line) 0 43%,var(--vig-surface-sunken) 44%);
+}
+.vig-welcome-art>.vig-ic{position:absolute;top:0;right:calc(50% - 73px);color:var(--vig-signal);pointer-events:none}
+.vig-welcome-starters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:0;padding:2px 0}
+.vig-chat-welcome:is(:hover,:focus-within) .vig-welcome-sheet.is-left{transform:translate(-33.333cqi,1px) rotate(-9deg)}
+.vig-chat-welcome:is(:hover,:focus-within) .vig-welcome-sheet.is-right{transform:translate(33.333cqi,1px) rotate(9deg)}
+.vig-chat-welcome:is(:hover,:focus-within) .vig-welcome-sheet.is-front{transform:translateY(-8px) rotate(0)}
+.vig-chat-welcome:has([data-chat-starter="product"]:is(:hover,:focus-visible)) .vig-welcome-sheet.is-left,
+.vig-chat-welcome:has([data-chat-starter="scene"]:is(:hover,:focus-visible)) .vig-welcome-sheet.is-front,
+.vig-chat-welcome:has([data-chat-starter="poster"]:is(:hover,:focus-visible)) .vig-welcome-sheet.is-right{
+	border-color:var(--vig-accent-line);box-shadow:var(--vig-sh-2);
+}
+@media (hover:hover){
+	.vig-welcome-starters{opacity:0;pointer-events:none;transform:translateY(-6px);transition:opacity 180ms var(--vig-ease),transform 180ms var(--vig-ease)}
+	.vig-chat-welcome:is(:hover,:focus-within) .vig-welcome-starters{opacity:1;pointer-events:auto;transform:none}
+	.vig-chat-welcome:focus-within .vig-welcome-starters{transition:none}
+}
+@media (hover:none){
+	.vig-welcome-sheet.is-left{transform:translate(-33.333cqi,1px) rotate(-9deg)}
+	.vig-welcome-sheet.is-right{transform:translate(33.333cqi,1px) rotate(9deg)}
+}
+@media (prefers-reduced-motion:reduce){.vig-welcome-sheet,.vig-welcome-starters{transition:none}}
+.vig-root .vig-welcome-starter{
+	display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;max-width:calc(100% - 4px);
+	min-height:30px;padding:3px 8px;border:1px solid var(--vig-line);border-radius:var(--vig-r-pill);
+	background:var(--vig-surface);color:var(--vig-text);font-size:12px;line-height:1.25;
+
+}
+.vig-welcome-starter:not(:disabled):hover,
+.vig-chat-welcome:has(.vig-welcome-sheet.is-left:hover) [data-chat-starter="product"]:not(:disabled),
+.vig-chat-welcome:has(.vig-welcome-sheet.is-front:hover) [data-chat-starter="scene"]:not(:disabled),
+.vig-chat-welcome:has(.vig-welcome-sheet.is-right:hover) [data-chat-starter="poster"]:not(:disabled){
+	background:var(--vig-surface-sunken);border-color:var(--vig-line-strong);
+}
+.vig-welcome-starter:focus-visible{outline:2px solid var(--vig-text);outline-offset:2px}
+.vig-welcome-starter:disabled{opacity:.55;cursor:default}
+.vig-root[data-compact="1"] .vig-chat-stage.is-welcome{min-height:clamp(332px,calc(var(--vig-host-height,100vh)*.56),500px)}
+@container vig-page (width < 460px){
+	.vig-chat-stage.is-welcome{padding:18px 10px}
+	.vig-welcome-art{height:88px}
+}
 .vig-bottom-jump{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;
 	border-radius:var(--vig-r-pill);border:1px solid var(--vig-line);background:rgba(255,255,255,.94);
 	-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:var(--vig-sh-2);
@@ -3086,7 +3170,6 @@ body[data-ds-dark-theme] .vig-bottom-jump{background:rgba(26,26,28,.94);border-c
 .vig-tile-acts .vig-mini{width:24px;min-width:24px;height:24px;padding:0;color:var(--vig-text-faint)}
 .vig-tile-acts .vig-mini:hover{background:var(--vig-surface-sunken);color:var(--vig-text)}
 .vig-empty{padding:20px 16px}
-.vig-hint-title{font-size:15px;font-weight:600;color:var(--vig-text)}
 .vig-head .vig-title{font-size:16px;font-weight:650;letter-spacing:-.01em}
 /* 截图驱动的结果节点只是数据载体，不参与视觉 */
 #vig-viewer-out{position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}
@@ -5768,6 +5851,27 @@ const PANEL_ID = "velapi-image-go";
 					h("span", { className: "vig-muted", style: { fontSize: 11 } }, t("plan.hint"))));
 		}
 
+		const WELCOME_STARTERS = [["product", "image"], ["scene", "spark"], ["poster", "note"]];
+
+		function ChatWelcome({ draft, onPick }) {
+			const starters = WELCOME_STARTERS.map(([id, icon]) => ({ id, icon, prompt: t(`chat.welcome.${id}Prompt`) }));
+			const canPick = !draft.trim() || starters.some(({ prompt }) => draft === prompt);
+			return h("section", { className: "vig-chat-welcome", "data-chat-welcome": "1" },
+				h("div", { className: "vig-welcome-art", "aria-hidden": "true" },
+					h("span", { className: "vig-welcome-sheet is-left" }),
+					h("span", { className: "vig-welcome-sheet is-right" }),
+					h("span", { className: "vig-welcome-sheet is-front" }),
+					h(Icon, { name: "spark", size: 16 })
+				),
+				h("div", { className: "vig-welcome-starters" }, starters.map(({ id, icon, prompt }) =>
+					h("button", {
+						type: "button", className: "vig-welcome-starter", key: id, "data-chat-starter": id,
+						disabled: !canPick, title: canPick ? prompt : t("chat.welcome.keepDraft"), onClick: () => onPick(prompt)
+					}, h(Icon, { name: icon, size: 13 }), t(`chat.welcome.${id}`))
+				))
+			);
+		}
+
 		function ChatView({ state, actions }) {
 			const { config, providers, protocols, notes, jobs, busyJobIds, references, draft, conversations, conversationId, isVideoEndpoint, jsonOpen, jsonDraft, setJsonOpen, setJsonDraft, sizeRaw, toggleJsonSize, jsonCustom, setJsonCustom, jsonBase, newFieldKey, setNewFieldKey, newFieldValue, setNewFieldValue, modelTarget } = state;
 			const [overLimit, setOverLimit] = useState(false);
@@ -6007,6 +6111,18 @@ const PANEL_ID = "velapi-image-go";
 						onEdit: editInComposer
 					})
 				);
+			const activePlan = state.pendingPlan?.conversationId === conversationId ? state.pendingPlan : null;
+			const showWelcome = state.ready && state.conversationReady !== false &&
+				!thread.length && !activePlan && !state.unsent?.length;
+			let chatContent = null;
+			if (thread.length) chatContent = h("div", { className: "vig-thread" }, thread);
+			else if (activePlan) chatContent = h(PlanCard, { plan: activePlan, draft: state.planDraft, actions });
+			else if (state.conversationLoadFailed) {
+				chatContent = h("div", { className: "vig-empty", role: "status" },
+					h("p", null, t("chat.historyLoadFailed")),
+					h("button", { type: "button", className: "vig-btn", onClick: () => void actions.reload() }, t("chat.retry"))
+				);
+			}
 
 			return h(
 				"div",
@@ -6259,7 +6375,7 @@ const PANEL_ID = "velapi-image-go";
 						{ className: "vig-conv", title: t("chat.convMemory") },
 						h(
 							"button",
-							{ className: "vig-icon-btn", title: t("chat.newConv"), onClick: () => void actions.newConversation() },
+							{ className: "vig-icon-btn", title: t("chat.newConv"), "aria-label": t("chat.newConv"), onClick: () => void actions.newConversation() },
 							h(Icon, { name: "plus", size: 14 })
 						),
 						h(
@@ -6284,19 +6400,11 @@ const PANEL_ID = "velapi-image-go";
 					h("div", { className: "vig-spacer" }),
 					state.pending > 0 ? h(Pill, null, t("status.pending", { n: state.pending })) : null
 				),
+				h("div", { className: `vig-chat-stage${showWelcome ? " is-welcome" : ""}` },
 				h(
 					"div",
-					{ className: "vig-main-body vig-chat-feed", ref: bodyRef, onScroll: trackStick },
-					h("div", { className: "vig-chat-content" },
-						thread.length > 0 ? h("div", { className: "vig-thread" }, thread) : h(react.Fragment, null,
-						state.pendingPlan && state.pendingPlan.conversationId === state.conversationId
-							? h(PlanCard, { plan: state.pendingPlan, draft: state.planDraft, actions })
-							: null,
-							h("div", { className: "vig-hint" }, h(Icon, { name: "spark", size: 18 }),
-								h("div", null, h("div", { className: "vig-hint-title" }, t("chat.hint.title")), h("div", { className: "vig-hint-sub" }, t("chat.hint.sub")))),
-							h("div", { className: "vig-empty" }, t("chat.empty"))
-						)
-					),
+					{ className: "vig-main-body vig-chat-feed", ref: bodyRef, onScroll: trackStick, hidden: showWelcome },
+					h("div", { className: "vig-chat-content" }, chatContent),
 					// 回到底部浮标：上翻历史时出现在右下角，贴底自动收起
 					!atBottom
 						? h(
@@ -6316,6 +6424,12 @@ const PANEL_ID = "velapi-image-go";
 					h("div", null, h("strong", null, t("chat.noReceiptHint")), h("small", null, entry.error), h("span", {title:entry.text}, entry.text)),
 					h("button", {className:"vig-mini", "data-recover-prompt":"1", onClick:()=>actions.recoverUnsent(entry)}, t("chat.restorePrompt")),
 					h("button", {className:"vig-icon-btn", "aria-label":t("chat.dismissRecovery"), onClick:()=>actions.dismissUnsent(entry.seq)}, h(Icon, {name:"close"}))))) : null,
+				showWelcome ? h(ChatWelcome, { draft, onPick: (prompt) => {
+					setOverLimit(false);
+					actions.setDraft(prompt);
+					inputRef.current?.focus();
+				} }) : null,
+				showWelcome ? h("h2", { className: "vig-chat-welcome-title" }, t("chat.welcome.title")) : null,
 				h(
 					"div",
 					{
@@ -6659,6 +6773,7 @@ const PANEL_ID = "velapi-image-go";
 							t("chat.send")
 						)
 					)
+				)
 				)
 			);
 		}
@@ -14649,6 +14764,7 @@ h(
 				}
 			};
 			const [jobs, setJobs] = useState([]);
+			const [conversationFeed, setConversationFeed] = useState(null);
 			/* 会话隔离：切换会话时恢复该会话自己的生图配置；新会话回落到最初默认，不继承上一个会话。 */
 			const conversationIdRef = useRef(conversationId);
 			const initialConfigRef = useRef(null);
@@ -14859,11 +14975,12 @@ h(
 						const saved = readConvSettings()[activeConv];
 						if (saved) setConfig((previous) => ({ ...previous, geminiSize:undefined, geminiRatio:undefined, ...saved }));
 					}
-					const jobList = await call(`/jobs?limit=40${activeConv ? `&conversationId=${encodeURIComponent(activeConv)}` : ""}`).catch(() => ({ items: [], pending: 0 }));
+					const jobList = await call(`/jobs?limit=40${activeConv ? `&conversationId=${encodeURIComponent(activeConv)}` : ""}`).catch(() => null);
 					if (activeConv !== conversationIdRef.current) return;
-					const items = jobList.items || [];
+					const items = jobList?.items || [];
 					setJobs(withAwaiting(activeConv, items));
-					setPending(jobList.pending || 0);
+					setConversationFeed({ id: activeConv, ready: Boolean(jobList) });
+					setPending(jobList?.pending || 0);
 					// 还挂着的任务要接着轮询：刷新页面（或从别处切回来）时，之前发出去的任务
 					// 不归任何人管 —— 宿主早跑完了，界面却一直停在「生成中…」（踩过）。
 					for (const job of items) {
@@ -15265,15 +15382,19 @@ h(
 				switchConversation: async (id) => {
 					if (!id || id === conversationIdRef.current) return;
 					activateConversation(id);
+					setConversationFeed(null);
 					setJobs(withAwaiting(id, []));
 					setPending(0);
 					try {
 						const payload = await call(`/jobs?limit=40&conversationId=${encodeURIComponent(id)}`);
 						if (conversationIdRef.current !== id) return;
 						setJobs(withAwaiting(id, payload.items || []));
+						setConversationFeed({ id, ready: true });
 						for (const job of payload.items || []) if (["queued", "running"].includes(job.status)) watchJob(job.id);
 						setPending(payload.pending || 0);
 					} catch (error) {
+						if (conversationIdRef.current !== id) return;
+						setConversationFeed({ id, ready: false });
 						toast(String(error?.message ?? error), "err");
 					}
 				},
@@ -15287,6 +15408,7 @@ h(
 						if (owner !== conversationIdRef.current || !payload.item?.id) return;
 						activateConversation(payload.item.id);
 						setJobs([]);
+						setConversationFeed({ id: payload.item.id, ready: true });
 						setPending(0);
 						toast(t("chat.newConvHint"));
 					} catch (error) {
@@ -15316,11 +15438,15 @@ h(
 						discardedConvs.current.add(id);
 						setUnsent((list) => list.filter((entry) => entry.owner !== id));
 						if (conversationIdRef.current !== id) return;
-						activateConversation(next, true); setJobs([]); setPending(0);
-						const jobsPayload = next ? await call(`/jobs?limit=40&conversationId=${encodeURIComponent(next)}`) : { items: [], pending: 0 };
+						activateConversation(next, true);
+						setConversationFeed(null);
+						setJobs([]);
+						setPending(0);
+						const jobsPayload = next ? await call(`/jobs?limit=40&conversationId=${encodeURIComponent(next)}`).catch(() => null) : { items: [], pending: 0 };
 						if (conversationIdRef.current !== next) return;
-						setJobs(withAwaiting(next, jobsPayload.items || []));
-						setPending(jobsPayload.pending || 0);
+						setJobs(withAwaiting(next, jobsPayload?.items || []));
+						setConversationFeed({ id: next, ready: Boolean(jobsPayload) });
+						setPending(jobsPayload?.pending || 0);
 						toast(t("chat.deletedConv"));
 					} catch (error) {
 						const message = String(error?.message ?? error);
@@ -16236,6 +16362,8 @@ h(
 				generating,
 				pickOpen,
 				ready,
+				conversationReady: conversationFeed?.id === conversationId && conversationFeed?.ready === true,
+				conversationLoadFailed: conversationFeed?.id === conversationId && conversationFeed?.ready === false,
 				sideOpen,
 				conversations,
 				conversationId,

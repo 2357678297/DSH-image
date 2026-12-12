@@ -45,5 +45,69 @@ export async function auditChatFlow({host, check, wait, flushSync, posts, remoun
     await tab('conv_old'); check('成功发送也不会清空其他会话草稿',area().value==='B：这段不能被覆盖');
     host.style.width='320px';await wait(180);
     const b=el('.vig-send').getBoundingClientRect(),h=host.getBoundingClientRect();check('320px 面板只有一个生成入口且未越界',host.querySelectorAll('.vig-send,[data-force-generate]').length===1 && b.width>=24 && b.left>=h.left-1 && b.right<=h.right+1);
+
+    const welcome = () => el('[data-chat-welcome]');
+    const starter = id => el('[data-chat-starter="'+id+'"]');
+    const composer = () => el('.vig-composer');
+    const rect = node => node.getBoundingClientRect();
+    const midX = ({left,right}) => (left+right)/2;
+    const midY = ({top,bottom}) => (top+bottom)/2;
+    host.style.width='1100px'; host.style.height='820px';
+    click(el('.vig-main-head button[aria-label="新建对话"]'));
+    await until(() => welcome() && area().value==='');
+    await wait(100);
+    const stageRect=rect(welcome().parentElement), inputRect=rect(composer());
+    const title = el('.vig-chat-welcome-title');
+    const titleRect = rect(title);
+    check('新会话输入框居中，标题贴在右上方，画片下没有说明行',
+      rect(welcome()).bottom<=titleRect.top && titleRect.bottom<=inputRect.top && Math.abs(titleRect.right-inputRect.right)<2 &&
+      getComputedStyle(title).textAlign==='end' && Math.abs(midX(inputRect)-midX(stageRect))<2 && Math.abs(midY(inputRect)-midY(stageRect))<36 &&
+      !welcome().querySelector('p') && !el('.vig-chat-feed .vig-empty'), JSON.stringify({stage:stageRect.toJSON(), input:inputRect.toJSON()}));
+
+    const optionRow = el('.vig-welcome-starters');
+    const hiddenAtRest = !matchMedia('(hover:hover)').matches || getComputedStyle(optionRow).opacity==='0';
+    starter('product').focus({ preventScroll: true });
+    // Headless Chromium 的虚拟时钟不保证提交合成帧，直接结算这三张画片的有限过渡。
+    for (const sheet of welcome().querySelectorAll('.vig-welcome-sheet')) {
+      for (const animation of sheet.getAnimations()) animation.finish();
+    }
+    const offsets = [['product','left'], ['scene','front'], ['poster','right']].map(([id,sheet]) =>
+      Math.abs(midX(rect(starter(id)))-midX(rect(el('.vig-welcome-sheet.is-'+sheet)))));
+    const revealed = getComputedStyle(optionRow).opacity;
+    check('灵感选项在桌面默认收起，键盘聚焦后展开并与三张画片分别对齐',hiddenAtRest && revealed==='1' && offsets.every(offset=>offset<2),
+      JSON.stringify({hiddenAtRest,revealed,offsets}));
+    const input=area(), requestsBeforeStarter=wire.length, sample=starter('product').title;
+    click(starter('product'));
+    check('灵感示例只填提示词并聚焦当前输入框',area()===input && input.value===sample && document.activeElement===input && wire.length===requestsBeforeStarter);
+    type(input,'自写草稿');
+    check('已有自写草稿时示例停用',starter('product').disabled && input.value==='自写草稿');
+
+    host.style.width='375px'; host.style.height='560px'; await wait(140);
+    const narrowStage=welcome().parentElement;
+    composer().scrollIntoView({ block: 'nearest' }); await wait(40);
+    const hitTest = node => {
+      const bounds = rect(node);
+      const hit = document.elementFromPoint(midX(bounds),midY(bounds));
+      return { usable: bounds.width>=24 && node.contains(hit), top: bounds.top, bottom: bounds.bottom, hit: hit?.className };
+    };
+    const sendHit = hitTest(el('.vig-send'));
+    check('375px 新会话无横向溢出，生成键可点',narrowStage.scrollWidth<=narrowStage.clientWidth+1 && sendHit.usable,
+      JSON.stringify({sendHit, width:[narrowStage.clientWidth,narrowStage.scrollWidth]}));
+    const toolsToggle = el('[data-tools-toggle]');
+    if (toolsToggle.getAttribute('aria-expanded')!=='true') click(toolsToggle);
+    await until(() => el('.vig-tools-pop.is-open'));
+    const pop = el('.vig-tools-pop');
+    for (const animation of pop.getAnimations()) animation.finish();
+    const size = el('[data-image-size]'), sizeHit = size && hitTest(size);
+    check('短面板的尺寸选项可点',sizeHit?.usable,
+      JSON.stringify({sizeHit, expanded:toolsToggle.getAttribute('aria-expanded'), visibility:getComputedStyle(pop).visibility,
+        pop:rect(pop).toJSON(), stage:rect(narrowStage).toJSON()}));
+    click(toolsToggle);
+
+    host.style.width='1100px'; host.style.height='820px'; await wait(125);
+    input.focus(); key({});
+    await until(() => wire.length===requestsBeforeStarter+1 && !welcome() && el('.vig-thread'));
+    check('首条提交后同一个输入框回到底部并保留焦点',area()===input && document.activeElement===input &&
+      Math.abs(rect(composer()).bottom-rect(el('.vig-main')).bottom)<20 && wire.at(-1).prompt==='自写草稿');
   } finally {release?.();window.fetch=orig;window.confirm=confirm;}
 }

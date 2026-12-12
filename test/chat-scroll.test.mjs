@@ -49,7 +49,7 @@ export async function auditChatScroll({ host, check, wait, flushSync, ui, React,
       check(width+'px 贴底时新内容仍自动跟随',gap(box)<3 && !find('.vig-bottom-jump'));
       scroll(box,32); render(width,owner,[make('extra','新轮次'),external,...history]);
       render(width,'B'+width,[]);await wait(40);
-      check(width+'px 空会话不显示上一段未读',!!find('.vig-empty') && !find('.vig-bottom-jump'));
+      check(width+'px 空会话不显示上一段未读',!!find('[data-chat-welcome]') && !find('.vig-bottom-jump'));
       render(width,'B'+width,history);await wait(80);
       check(width+'px 切换后的异步历史从最新一条开始',gap(box)<3 && !find('.vig-bottom-jump'));
     }

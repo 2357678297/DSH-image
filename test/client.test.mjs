@@ -393,7 +393,7 @@ check("侧栏底部「更新」上方是品牌锁标，指向仓库", chat.inclu
 for (const label of ["对话生图", "图片管理", "信息管理", "供应商管理"]) {
   check(`导航含「${label}」`, chat.includes(label));
 }
-check("渲染出空态提示", chat.includes('class="vig-hint-title"') && chat.includes("还没有生成记录"));
+check("加载记录时暂不展示新会话引导", !chat.includes('data-chat-welcome="1"') && !chat.includes("还没有生成记录"));
 check("渲染出输入占位符", chat.includes("描述你想要生成的图片内容"));
 check(
   "渲染出右栏三张卡（图片 / 预设卡 / 供应商）",
@@ -3187,7 +3187,7 @@ check(
   );
   check(
     "刷新页面后接着轮询还挂着的任务（否则宿主跑完了界面还停在「生成中…」）",
-    /const items = jobList\.items \|\| \[\];/.test(SOURCE) &&
+    /const items = jobList\?\.items \|\| \[\];/.test(SOURCE) &&
       /if \(job\.status === "queued" \|\| job\.status === "running"\) watchRef\.current\?\.\(job\.id\);/.test(SOURCE) &&
       /const watchRef = useRef\(null\);\s*watchRef\.current = watchJob;/.test(SOURCE) &&
       /const STALE_MS = 6 \* 60 \* 1000;/.test(SOURCE) &&

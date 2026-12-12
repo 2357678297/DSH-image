@@ -479,6 +479,22 @@ flushSync(() => root.render(React.createElement(ui.Workbench, { onOpenInRightbar
 // 专门点两张图那一轮里的图，后面的翻页用例才有对象。
 const shot = await waitFor(() => host.querySelector(".vig-grid.is-duo .vig-shot-img") ?? host.querySelector(".vig-shot-img"), 6000);
 check("结果卡挂起来了（有可点的图）", Boolean(shot), shot ? "" : "没有 .vig-shot-img");
+if (new URLSearchParams(location.search).get("hold") === "welcome") {
+	const button = host.querySelector('.vig-main-head button[aria-label="新建对话"]');
+	flushSync(() => button?.click());
+	const welcome = await waitFor(() => host.querySelector('[data-chat-welcome]'), 2000);
+	check("新会话引导已显示", Boolean(welcome));
+	if (new URLSearchParams(location.search).get("reveal") === "1") {
+		welcome?.querySelector('[data-chat-starter="scene"]')?.focus({ preventScroll: true });
+		await wait(300);
+	}
+	const pre = document.createElement("pre");
+	pre.id = "vig-viewer-out";
+	document.head.append(Object.assign(document.createElement("style"), { textContent: "#vig-viewer-out{display:none}" }));
+	pre.textContent = JSON.stringify({ results, debug });
+	document.body.append(pre);
+	return;
+}
 if (imageResultsFixture) {
 	await (${auditImageResults.toString()})({host,check,wait,waitFor,flushSync,posts});
 	const pre=document.createElement("pre");pre.id="vig-viewer-out";pre.textContent=JSON.stringify({results,debug});document.body.append(pre);return;
@@ -538,7 +554,7 @@ if (new URLSearchParams(location.search).get("audit")==="convnav") {
   check(width+'px 编号只在对话导航之下；标题保留三个操作',chat.nextElementSibling===group && group.querySelectorAll('button').length===48 && !header.querySelector('[data-conv]') && header.querySelectorAll('.vig-conv button').length===3 && box.top>=chat.getBoundingClientRect().bottom-1 && box.right<=bounds.right+1,layout);
   check(width+'px 编号有独立滚动范围',width===945 ? group.scrollHeight>group.clientHeight && box.bottom<=page('library').getBoundingClientRect().top+1 : group.scrollWidth>group.clientWidth && box.top>=page('providers').getBoundingClientRect().bottom-1,layout);
   if(width===945) group.scrollTop=group.scrollHeight;else group.scrollLeft=group.scrollWidth;
-  click(last());await wait(100);check(width+'px 选中末项可切换会话',last().getAttribute('aria-current')==='true' && !!get('.vig-empty'));
+  click(last());await wait(100);check(width+'px 选中末项可切换会话',last().getAttribute('aria-current')==='true' && !!get('[data-chat-welcome]'));
   click(page('library'));await wait(100);check(width+'px 离开对话后子导航收起',!get('[data-conv]') && page('chat').getAttribute('aria-expanded')==='false');
   click(page('chat')); const restored=await waitFor(()=>{
    const button=last(), g=list()?.getBoundingClientRect(), r=button?.getBoundingClientRect();

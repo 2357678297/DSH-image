@@ -2884,7 +2884,7 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-pose-angle{font:inherit;font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--vig-line);background:var(--vig-surface);color:var(--vig-text-muted);cursor:pointer}
 .vig-pose-angle.is-on{background:var(--vig-accent);border-color:var(--vig-accent);color:var(--vig-surface)}
 .vig-pose-reset{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--vig-line);background:var(--vig-surface);color:var(--vig-text-muted);cursor:pointer}
-.vig-pose-shot{position:relative;display:block;width:100%;height:var(--vig-pose-shot-h,600px);min-height:var(--vig-pose-shot-h,600px);padding-bottom:0;background:var(--vig-surface-sunken);overflow:hidden}
+.vig-pose-shot{position:relative;display:block;width:100%;height:var(--vig-pose-shot-h,600px);min-height:var(--vig-pose-shot-h,600px);max-height:var(--vig-pose-shot-h,600px);flex:0 0 auto;padding-bottom:0;background:var(--vig-surface-sunken);overflow:hidden}
 .vig-pose-shot>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .vig-pose-open{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:1px;padding:0;border:0;background:transparent;cursor:zoom-in}
 .vig-pose-open img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
@@ -2900,8 +2900,8 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-pose-mini.is-on{border-color:var(--vig-accent);background:var(--vig-accent-soft)}
 .vig-pose-mini.is-empty{opacity:.35;cursor:default}
 .vig-pose-body{display:flex;gap:10px;padding:0 12px 14px;min-height:0;flex:1;overflow:hidden}
-.vig-pose-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;overflow:auto;align-content:start;flex:1;padding-right:4px;min-width:0}
-.vig-pose-card{display:flex;flex-direction:column;gap:4px;min-width:0;padding:0;border:1px solid var(--vig-line);border-radius:10px;background:var(--vig-surface);overflow:hidden}
+.vig-pose-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));grid-auto-rows:max-content;align-items:start;gap:12px;overflow:auto;align-content:start;flex:1;padding-right:4px;min-width:0}
+.vig-pose-card{display:flex;flex-direction:column;gap:4px;min-width:0;align-self:start;height:max-content;padding:0;border:1px solid var(--vig-line);border-radius:10px;background:var(--vig-surface);overflow:hidden}
 .vig-pose-card:hover{border-color:var(--vig-accent-line)}
 .vig-pose-more{grid-column:1/-1;display:flex;justify-content:center;padding:8px 0 2px}
 .vig-pose-line{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--vig-text-faint);padding:0 7px;overflow:hidden}
@@ -8284,7 +8284,7 @@ const PANEL_ID = "velapi-image-go";
 									className: "vig-pose-shot",
 									// 卡片高度：默认 600px（原来按 4:3 算只有 ~60px 的视觉效果），
 									// 写死成内联样式，旧样式表/冲突规则都改不动它；想调只改 --vig-pose-shot-h。
-									style: { position: "relative", display: "block", width: "100%", height: "var(--vig-pose-shot-h, 600px)", minHeight: "var(--vig-pose-shot-h, 600px)", paddingBottom: 0 }
+									style: { position: "relative", display: "block", width: "100%", height: "var(--vig-pose-shot-h, 600px)", minHeight: "var(--vig-pose-shot-h, 600px)", maxHeight: "var(--vig-pose-shot-h, 600px)", flex: "0 0 auto", paddingBottom: 0 }
 								},
 									h("span", { className: "vig-pose-code" }, group.code),
 									h("span", { className: "vig-pose-angle-tag" }, src?.angle || ""),

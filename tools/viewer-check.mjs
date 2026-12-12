@@ -212,10 +212,10 @@ if (imageSizeFixture) {
  providers[1].models.push("Nano-Banana-2"); providers[1].modelMeta["Nano-Banana-2"]={kind:"image"};
  const referenceUrls=["/api/velapi-image-go/upload/up_1.png","/api/velapi-image-go/upload/up_2.png"];
  convJobs.conv_default.push({...JOB,id:"job_imagesize_auto",providerId:"pv_grok",size:"auto",count:1,referenceUrls,prompt:"Images auto retry fixture"});
- convJobs.conv_default.push({...JOB,id:"job_imagesize_fixed",providerId:"pv_grok",size:"2304x3072",aspectRatio:"3:4",count:1,referenceUrls,prompt:"Images fixed retry fixture"});
+ convJobs.conv_default.push({...JOB,id:"job_imagesize_fixed",providerId:"pv_grok",size:"1536x2048",aspectRatio:"3:4",count:1,referenceUrls,prompt:"Images fixed retry fixture"});
 }
 if (geminiFixture) {
- config.defaultModel="Nano-Banana-2"; config.defaultSize="8192x3456"; config.defaultCount=4;
+ config.defaultModel="Nano-Banana-2"; config.defaultSize="3808x1632"; config.defaultCount=4;
  providers[0].models.push("Nano-Banana-2"); providers[1].models.push("Nano-Banana-2", "gemini-2.5-flash-image");
  convJobs.conv_default.push({...JOB, id:"job_gemini", model:"Nano-Banana-2", providerId:"pv_gpt", protocol:"gemini_generate", endpoint:"/v1beta/models/Nano-Banana-2:generateContent", size:"2K", aspectRatio:"4:3", count:1, prompt:"Gemini retry fixture"});
  convJobs.conv_default.push({...JOB, id:"job_gemini_auto", model:"Nano-Banana-2", providerId:"pv_gpt", protocol:"gemini_generate", endpoint:"/v1beta/models/Nano-Banana-2:generateContent", size:"2K", aspectRatio:"auto", count:1, prompt:"Gemini auto retry fixture"});
@@ -626,7 +626,7 @@ if (new URLSearchParams(location.search).get("audit") === "json") {
 	fill(compose,"first"); click("[data-json-body]");
 	const initial=JSON.parse(el(editor).value);check("JSON 默认预览是 1K / 16:9",initial.size==="1K"&&initial.aspect_ratio==="16:9");
 	fill(editor,JSON.stringify({...initial,size:"4K",aspect_ratio:"21:9",quality:"HIGH"})); click("[data-size-raw]");
-	const pixels=JSON.parse(el(editor).value);check("切像素保留其它编辑且移除比例字段",pixels.size==="8192x3456"&&pixels.quality==="HIGH"&&!("aspect_ratio" in pixels));
+	const pixels=JSON.parse(el(editor).value);check("切像素保留其它编辑且移除比例字段",pixels.size==="3808x1632"&&pixels.quality==="HIGH"&&!("aspect_ratio" in pixels));
 	click("[data-size-raw]");const wanted=JSON.parse(el(editor).value);click("[data-json-apply]");click(".vig-send");
 	await waitFor(()=>posts.some(p=>p.path==="/generate"),2000);
 	const body=posts.find(p=>p.path==="/generate")?.body;

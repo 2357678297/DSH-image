@@ -3095,13 +3095,13 @@ check(
   check("附件编辑设有画布和历史资源上限",w.ATTACHMENT_LIMITS.side===8192 && w.ATTACHMENT_LIMITS.pixels===24000000 && w.ATTACHMENT_LIMITS.operations===80 && w.ATTACHMENT_LIMITS.points===32000 && w.ATTACHMENT_LIMITS.strokePoints===8192);
 
   const makeRequest = (references = [], settings = {}) => w.buildGenerationRequest({
-    prompt: "test", config: { defaultModel: "m", defaultSize: "8192x3456", defaultCount: 1 }, providers: [], conversationId: "A", references, isVideoEndpoint: false, sizeRaw: true, ...settings
+    prompt: "test", config: { defaultModel: "m", defaultSize: "3808x1632", defaultCount: 1 }, providers: [], conversationId: "A", references, isVideoEndpoint: false, sizeRaw: true, ...settings
   });
-  for (const [model, defaultSize, expected, ratio] of [["Nano-Banana-2", "8192x3456", "4K", "21:9"], ["gemini-2.5-flash-image", "4096x4096", "1K", "1:1"], ["Nano-Banana-2", "8K", "1K", "1:1"]]) {
+  for (const [model, defaultSize, expected, ratio] of [["Nano-Banana-2", "3808x1632", "4K", "21:9"], ["gemini-2.5-flash-image", "1024x1024", "1K", "1:1"], ["Nano-Banana-2", "8K", "1K", "1:1"]]) {
     const body = makeRequest([{url:"/api/velapi-image-go/upload/ref.png",dataUrl:"data:image/png;base64,AAAA"}], {config:{defaultEndpoint:"gemini_generate",defaultSize,defaultModel:model,defaultCount:4,defaultQuality:"HIGH"},sizeRaw:false});
     check(`Gemini ${model} ${defaultSize} → ${expected} ${ratio}，保留参考图`,body.endpoint === "gemini_generate" && body.mode === "edit" && body.size === expected && body.aspect_ratio === ratio && body.n === 1 && body.images.length === 1 && body.referenceUrls.length === 1 && !("seconds" in body) && !("quality" in body));
   }
-  const autoBody = makeRequest([{url:"/api/velapi-image-go/upload/ref.png",dataUrl:"data:image/png;base64,AAAA"}], {config:{defaultEndpoint:"gemini_generate",defaultSize:"8192x3456",defaultModel:"Nano-Banana-2",defaultCount:2,defaultQuality:"HIGH",geminiSize:"2K",geminiRatio:"auto"},sizeRaw:false});
+  const autoBody = makeRequest([{url:"/api/velapi-image-go/upload/ref.png",dataUrl:"data:image/png;base64,AAAA"}], {config:{defaultEndpoint:"gemini_generate",defaultSize:"3808x1632",defaultModel:"Nano-Banana-2",defaultCount:2,defaultQuality:"HIGH",geminiSize:"2K",geminiRatio:"auto"},sizeRaw:false});
   check("Gemini 自动比例保留参考图并发送自动哨兵",autoBody.size==="2K"&&autoBody.aspect_ratio==="auto"&&autoBody.mode==="edit"&&autoBody.n===1&&autoBody.images.length===1);
   check("Gemini JSON 允许自动而仍拒绝无效比例",w.normalizeGenerationBody({endpoint:"gemini_generate",model:"Nano-Banana-2",size:"2K",aspect_ratio:"auto"},true,"1024x1024",false).aspect_ratio==="auto");
   for (const patch of [{size:"8K"},{aspect_ratio:"20:1"},{n:4},{seconds:"6"},{mask:"mask"}]) {
@@ -3114,15 +3114,15 @@ check(
       const body = makeRequest(references, {config:{defaultEndpoint:mode === "edit" ? "images_edits" : "images_generations",defaultModel:"gpt-image-2.5-c",defaultSize:"auto",defaultCount:1},sizeRaw:raw});
       check(`普通图片自动尺寸 ${mode} raw=${raw} 不回落固定比例`,body.size==="auto" && body.mode===mode && !Object.hasOwn(body,"aspect_ratio") && !Object.hasOwn(body,"aspectRatio") && (mode!=="edit" || body.images.length===1 && body.referenceUrls.length===1));
     }
-    const normalized = w.normalizeGenerationBody({endpoint:"images_edits",size:"AUTO",aspect_ratio:"16:9",aspectRatio:"3:4",referenceUrl:"/api/velapi-image-go/upload/ref.png"},raw,"4096x1728",false);
+    const normalized = w.normalizeGenerationBody({endpoint:"images_edits",size:"AUTO",aspect_ratio:"16:9",aspectRatio:"3:4",referenceUrl:"/api/velapi-image-go/upload/ref.png"},raw,"2016x864",false);
     check(`自动 JSON raw=${raw} 统一为 auto 并清除固定比例`,normalized.size==="auto" && !Object.hasOwn(normalized,"aspect_ratio") && !Object.hasOwn(normalized,"aspectRatio") && normalized.referenceUrl.endsWith("ref.png"));
   }
-  for (const [size,tier] of [["1152x1536","1K"],["2304x3072","2K"],["4608x6144","4K"]]) {
+  for (const [size,tier] of [["1056x1408","1K"],["1536x2048","2K"],["2448x3264","4K"]]) {
     const raw = w.normalizeGenerationBody({size},true,"1024x1024",false);
     const pixels = w.normalizeGenerationBody(raw,false,"1024x1024",false);
     check(`3:4 ${tier} 可按像素或原生比例字段发送`,raw.size===tier && raw.aspect_ratio==="3:4" && pixels.size===size && !Object.hasOwn(pixels,"aspect_ratio"));
   }
-  check("自动表达式不回落像素尺寸",w.resolveSizeExpression("auto","2304x3072")==="auto" && w.resolveSizeExpression("AUTO","1024x1024")==="auto");
+  check("自动表达式不回落像素尺寸",w.resolveSizeExpression("auto","1536x2048")==="auto" && w.resolveSizeExpression("AUTO","1024x1024")==="auto");
   const inheritedAuto = makeRequest([], {config:{defaultEndpoint:"gemini_generate",defaultSize:"auto",defaultModel:"Nano-Banana-2",defaultCount:1},sizeRaw:false});
   check("普通自动切换 Gemini 时保持自动画幅",inheritedAuto.size==="1K" && inheritedAuto.aspect_ratio==="auto");
   const refBody = makeRequest([{ url: "/local/1", dataUrl: "/local/1" }, { url: "/local/2", dataUrl: "data:image/png;base64,A" }]);
@@ -3411,12 +3411,12 @@ check(
       /psWarpCanvas\(pixels, plan\.inverse/.test(SOURCE)
   );
   check("JSON 只覆盖编辑过的字段，不允许把请求串到其它会话", JSON.stringify(w.requestOverrides({prompt:"A", quality:"LOW", conversationId:"a"}, {prompt:"A", quality:"HIGH", conversationId:"b"})) === '{"quality":"HIGH"}' && SOURCE.includes("data-json-apply"));
-  check("所有 21 种固定尺寸的字段与像素可双向无损切换", w.SIZE_OPTIONS.length === 21 && w.SIZE_OPTIONS.every(o => {
+  check("所有 45 种固定尺寸的字段与像素可双向无损切换", w.SIZE_OPTIONS.length === 45 && w.SIZE_OPTIONS.every(o => {
     const raw = w.normalizeGenerationBody({ size: o.value }, true, "1024x1024", false);
     const converted = w.normalizeGenerationBody(raw, false, "1024x1024", false);
     return raw.aspect_ratio && converted.size === o.value && !("aspect_ratio" in converted) && !("aspectRatio" in converted);
   }));
-  check("4K 宽图默认拆字段；自定义/视频像素不套图片档位", makeRequest().size === "4K" && makeRequest().aspect_ratio === "21:9" && w.normalizeGenerationBody({size:"800x375"}, true, "8192x3456", false).size === "800x375" && makeRequest([], {isVideoEndpoint:true}).size === "1280x720");
+  check("4K 宽图默认拆字段；自定义/视频像素不套图片档位", makeRequest().size === "4K" && makeRequest().aspect_ratio === "21:9" && w.normalizeGenerationBody({size:"800x375"}, true, "3808x1632", false).size === "800x375" && makeRequest([], {isVideoEndpoint:true}).size === "1280x720");
   check(
     "模型 kind 只认目录元数据（不再按名字猜视频：wan3.0-video-1080p 不会被误切视频协议）",
     /function modelKindOf\(id, providers\)/.test(SOURCE) &&
@@ -3521,17 +3521,17 @@ check(
       const labels = options.map((option) => ui.sizeOptionLabel(option));
       const custom = ui.sizeOptionsFor("512x512");
       return (
-        options.length === 21 &&
-        labels.includes("3:4 · 1K · 1152×1536") &&
-        labels.includes("3:4 · 2K · 2304×3072") &&
-        labels.includes("3:4 · 4K · 4608×6144") &&
+        options.length === 45 &&
+        labels.includes("3:4 · 1K · 1056×1408") &&
+        labels.includes("3:4 · 2K · 1536×2048") &&
+        labels.includes("3:4 · 4K · 2448×3264") &&
         ui.sizeOptionsFor("auto").filter(option => option.value === "auto").length === 1 &&
         ui.sizeOptionLabel(ui.sizeOptionsFor("auto")[0]) === "自动" &&
         labels.includes("1:1 · 1K · 1024×1024") &&
         labels.includes("16:9 · 1K · 1536×864") &&
         labels.includes("9:16 · 1K · 864×1536") &&
-        labels.includes("16:9 · 2K · 3072×1728") &&
-        labels.includes("1:1 · 4K · 4096×4096") &&
+        labels.includes("16:9 · 2K · 2048×1152") &&
+        labels.includes("1:1 · 4K · 2880×2880") &&
         ui.sizeOptionTitle(options[0]) === "1:1 · 1K · 1024×1024" &&
         custom[0]?.value === "512x512" &&
         ui.sizeOptionLabel(custom[0]) === "自定义 · 512×512" &&

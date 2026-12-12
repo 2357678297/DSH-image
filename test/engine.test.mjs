@@ -184,9 +184,9 @@ sameBytes(
 
 /* ---- size 表达式（档位 + 宽高比） ---- */
 {
-  check("size 表达式：2K · 16:9 → 3072x1728", I.resolveSizeExpression("2K · 16:9") === "3072x1728", I.resolveSizeExpression("2K · 16:9"));
-  check("size 表达式：4K → 4096x4096", I.resolveSizeExpression("4K") === "4096x4096", I.resolveSizeExpression("4K"));
-  check("size 表达式：只有比例时按 fallback 档位（2048 宽 → 2K）", I.resolveSizeExpression("16:9", "2048x1152") === "3072x1728", I.resolveSizeExpression("16:9", "2048x1152"));
+  check("size 表达式：2K · 16:9 → 2048x1152", I.resolveSizeExpression("2K · 16:9") === "2048x1152", I.resolveSizeExpression("2K · 16:9"));
+  check("size 表达式：4K → 2880x2880（1:1 的 4K）", I.resolveSizeExpression("4K") === "2880x2880", I.resolveSizeExpression("4K"));
+  check("size 表达式：只有比例时按 fallback 档位（2048x1152 → 2K）", I.resolveSizeExpression("16:9", "2048x1152") === "2048x1152", I.resolveSizeExpression("16:9", "2048x1152"));
   check("size 表达式：像素原样保留", I.resolveSizeExpression("1280x720") === "1280x720", I.resolveSizeExpression("1280x720"));
 }
 {
@@ -200,7 +200,7 @@ sameBytes(
 	[245, 235, 225, 40],
 	"255-10/255-20/255-30；透明度不是颜色，不参与反相"
 );
-  check("sizePartsFor：8192x3456 → size=4K + aspect_ratio=21:9", I.sizePartsFor("8192x3456").tier === "4K" && I.sizePartsFor("8192x3456").ratio === "21:9", JSON.stringify(I.sizePartsFor("8192x3456")));
+  check("sizePartsFor：3808x1632 → size=4K + aspect_ratio=21:9", I.sizePartsFor("3808x1632").tier === "4K" && I.sizePartsFor("3808x1632").ratio === "21:9", JSON.stringify(I.sizePartsFor("3808x1632")));
 sameBytes(
 	"psAdjustPixels 灰度把纯红 (255,0,0) 变成 r=g=b=128",
 	I.psAdjustPixels(new Uint8ClampedArray([255, 0, 0, 255]), { grayscale: true }),

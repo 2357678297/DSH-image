@@ -59,7 +59,7 @@ export async function auditImageSizeUI({host,check,wait,waitFor,flushSync,posts}
     host.style.width='375px';host.style.height='780px';tools();await wait(120);
     const options=menu(), auto=options.filter(o=>o.value==='auto');
     check('普通图片固定初值也始终提供唯一自动选项，文案说明不指定尺寸/比例',imageSize().value==='1024x1024'&&options[0]?.value==='auto'&&auto.length===1&&auto[0].text==='自动'&&/不指定/.test(auto[0].title),JSON.stringify(options.slice(0,3).map(o=>[o.value,o.text,o.title])));
-    const triples=[['1K','1152x1536','1152×1536'],['2K','2304x3072','2304×3072'],['4K','4608x6144','4608×6144']];
+    const triples=[['1K','1056x1408','1056×1408'],['2K','1536x2048','1536×2048'],['4K','2448x3264','2448×3264']];
     for(const [tier,size,pixels] of triples){
       const option=options.find(o=>o.value===size);
       check('3:4 '+tier+' 菜单显示准确像素',option?.text==='3:4 · '+tier+' · '+pixels&&option.title===option.text,option?.text);
@@ -85,7 +85,7 @@ export async function auditImageSizeUI({host,check,wait,waitFor,flushSync,posts}
     check('自动文生图实际发送 size:auto，不发两种比例字段',isAuto(body)&&body.endpoint==='images_generations'&&body.mode==='generate'&&body.providerId==='pv_gpt'&&body.quality==='HIGH'&&!body.referenceUrls?.length,bodyDetail(body));
 
     // Repeat using the accepted camelCase alias, exercising a second independent override path.
-    await pickSize('1152x1536');set(composer(),'imagesize JSON camel override');
+    await pickSize('1056x1408');set(composer(),'imagesize JSON camel override');
     editor=await openJson();preview=parseJson();delete preview.aspect_ratio;
     set(editor,JSON.stringify({...preview,size:'2K',aspectRatio:'21:9',quality:'HIGH'}));await applyJson();
     editor=await openJson();preview=parseJson();
@@ -100,10 +100,10 @@ export async function auditImageSizeUI({host,check,wait,waitFor,flushSync,posts}
     check('自动参考图编辑保留两张 URL、当前供应商和 images_edits',isAuto(body)&&body.endpoint==='images_edits'&&body.mode==='edit'&&body.providerId==='pv_gpt'&&body.referenceUrl?.endsWith('up_1.png')&&body.referenceUrls?.length===2&&body.referenceUrls[1].endsWith('up_2.png'),bodyDetail(body));
 
     // Same-model providers are intentional: current pv_gpt must not replace historical pv_grok.
-    await pickSize('4608x6144');body=await retry('Images auto retry fixture');
+    await pickSize('2448x3264');body=await retry('Images auto retry fixture');
     check('历史 auto 在当前固定4K时仍是 auto，保留原供应商、双参考和会话',isAuto(body)&&body.providerId==='pv_grok'&&body.endpoint==='images_edits'&&body.mode==='edit'&&body.n===1&&body.conversationId==='conv_default'&&body.referenceUrls?.length===2&&body.referenceUrls[1].endsWith('up_2.png'),bodyDetail(body));
     await pickSize('auto');body=await retry('Images fixed retry fixture');
-    check('历史固定 3:4 不受当前自动影响，保留2304x3072及原供应商/参考',body?.size==='2304x3072'&&body.aspect_ratio==='3:4'&&body.providerId==='pv_grok'&&body.endpoint==='images_edits'&&body.referenceUrls?.length===2,bodyDetail(body));
+    check('历史固定 3:4 不受当前自动影响，保留1536x2048及原供应商/参考',body?.size==='1536x2048'&&body.aspect_ratio==='3:4'&&body.providerId==='pv_grok'&&body.endpoint==='images_edits'&&body.referenceUrls?.length===2,bodyDetail(body));
     await assertNarrow('自动');
 
     // Protocol isolation: inspect and operate actual dedicated selects, not helpers.
@@ -118,7 +118,7 @@ export async function auditImageSizeUI({host,check,wait,waitFor,flushSync,posts}
     const ratio=videoSelects.find(n=>Array.from(n.options).map(o=>o.value).join(',')==='16:9,9:16,1:1,4:3,3:4,21:9');
     const resolution=videoSelects.find(n=>Array.from(n.options).map(o=>o.value).join(',')==='480p,720p,1080p');
     const seconds=get('[data-video-seconds]');
-    check('切视频后保留独立比例/480p-1080p/时长菜单，不注入auto或图片像素',!imageSize()&&!get('[data-gemini-size]')&&!!ratio&&!!resolution&&!!seconds&&seconds.min==='4'&&seconds.max==='30'&&videoSelects.every(n=>!Array.from(n.options).some(o=>o.value==='auto'||o.value==='1152x1536')));
+    check('切视频后保留独立比例/480p-1080p/时长菜单，不注入auto或图片像素',!imageSize()&&!get('[data-gemini-size]')&&!!ratio&&!!resolution&&!!seconds&&seconds.min==='4'&&seconds.max==='30'&&videoSelects.every(n=>!Array.from(n.options).some(o=>o.value==='auto'||o.value==='1056x1408')));
     set(ratio,'3:4');set(resolution,'1080p');editor=await openJson();preview=parseJson();
     check('视频3:4仍生成1080x1440与独立时长，不沿用图片auto',preview.endpoint==='videos_generations'&&preview.size==='1080x1440'&&preview.seconds==='4'&&noRatio(preview),bodyDetail(preview));closeJson();
     await chooseModel('gpt-image-2.5-c');await until(()=>endpoint()?.value==='images_generations'&&imageSize(),'图片模型返回普通图片菜单');

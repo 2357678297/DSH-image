@@ -899,7 +899,7 @@ check(
    3:4 是像素预设而非只给 Gemini 的 ratio；auto 不得偷偷补固定画幅。
    响应仍是既有 1×1 PNG，验证请求意图与素材实测尺寸分开留痕。 */
 {
-  const sizes = ['auto', '1152x1536', '2304x3072', '4608x6144', '1024x1024'];
+  const sizes = ['auto', '1056x1408', '1536x2048', '2448x3264', '1024x1024'];
   const alternatePng = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP8z8DwnwEJMDEgAQBFaBFroU0UuAAAAABJRU5ErkJggg==';
   const inline = Buffer.from(PNG_FOR_EDIT, 'base64'), reference = Buffer.from(alternatePng, 'base64'), mask = Buffer.from(tinyPng, 'base64');
   const referenceUrl = (await call('/upload', {method:'POST',body:{name:'size-ref.png',data:`data:image/png;base64,${alternatePng}`}})).body?.item?.url;
@@ -2253,7 +2253,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
       check(`${prompt}：如实失败、不改打旧接口或跟随链接、不产生图片`,job?.status==='failed' && !job?.images?.length && !!job?.error && requests.length===1 && requests[0].url===`/v1beta/models/${model}:generateContent` && !JSON.stringify(job).includes(secret),`status=${job?.status}, calls=${requests.length}`);
       if (prompt==='Gemini unauthorized') check('Gemini 401：保留上游状态和失败原因',job?.errorDetail?.status===401 && job?.error?.includes('Fixture key rejected'));
     }
-    for (const [label,opts] of [['非法比例',{aspect_ratio:'7:11'}],['别名冲突',{aspect_ratio:'auto',aspectRatio:'4:3'}],['明确尺寸冲突',{size:'2048x3072',aspect_ratio:'16:9'}],['auto 非法预设比例',{size:'2K · 7:11',aspect_ratio:'auto'}],['多张',{n:2}],['蒙版',{mode:'edit',images:[tinyPng],mask:`data:image/png;base64,${tinyPng}`}],['尺寸',{size:'1234x567'}],['旧模型高档位',{model:legacy,size:'2K',aspect_ratio:'auto'}]]) {
+    for (const [label,opts] of [['非法比例',{aspect_ratio:'7:11'}],['别名冲突',{aspect_ratio:'auto',aspectRatio:'4:3'}],['明确尺寸冲突',{size:'1696x2528',aspect_ratio:'16:9'}],['auto 非法预设比例',{size:'2K · 7:11',aspect_ratio:'auto'}],['多张',{n:2}],['蒙版',{mode:'edit',images:[tinyPng],mask:`data:image/png;base64,${tinyPng}`}],['尺寸',{size:'1234x567'}],['旧模型高档位',{model:legacy,size:'2K',aspect_ratio:'auto'}]]) {
       const {submitted,job,requests} = await submit('Gemini invalid options',opts);
       check(`Gemini ${label}：不支持的请求在用户输入端或本地任务报错，不产生上游流量`,requests.length===0 && (submitted.status===400 || job?.status==='failed'),`http=${submitted.status}, calls=${requests.length}`);
     }
@@ -2369,7 +2369,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
       const invalid = await api('/providers',{id:a.id,thinkingModel:bad});
       check(`拒绝不可用或不属于供应商的思考模型 ${bad}`,invalid.status===400 && invalid.body?.code==='invalid_thinking_model');
     }
-    const post = extra => api('/generate',{providerId:a.id,model:imageModel,endpoint:'images_generations',prompt:raw,conversationId:'conv_default',size:'2304x3072',n:2,...extra});
+    const post = extra => api('/generate',{providerId:a.id,model:imageModel,endpoint:'images_generations',prompt:raw,conversationId:'conv_default',size:'1536x2048',n:2,...extra});
     const run = async extra => {
       const at=hits.length, receipt=await post(extra), id=receipt.body?.job?.id;
       return {receipt,job:id ? await pollJob(id) : null, wire:hits.slice(at)};
@@ -2378,7 +2378,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
     check('关闭思考仅发一次原生图片请求，不改写原词',off.job?.status==='succeeded' && off.wire.length===1 && off.wire[0]?.url==='/a/v1/images/generations' && off.wire[0]?.body?.prompt===raw && !off.job.thinkingStatus);
     const on = await run({thinking:true,userText:raw,quality:'HIGH'}), [think,draw] = on.wire;
     check('文生图严格先思考后生图，两模型均使用所选供应商凭据',on.wire.length===2 && on.wire.every(r=>r.method==='POST' && r.auth===`Bearer ${key}`) && think?.url==='/a/v1/chat/completions' && think?.body?.model===helper && draw?.url==='/a/v1/images/generations' && draw.body?.model===imageModel && !('tools' in think.body));
-    check('辅助模型只改变提示词，尺寸数量质量和会话不被模型回复覆盖',on.receipt.status===200 && on.job?.status==='succeeded' && on.job.thinkingStatus==='succeeded' && on.job.thinkingModel===helper && on.job.prompt===refined && on.job.userText===raw && on.job.planNote===summary && on.job.conversationId==='conv_default' && draw?.body?.prompt===refined && draw.body.size==='2304x3072' && draw.body.n===2 && draw.body.quality==='HIGH');
+    check('辅助模型只改变提示词，尺寸数量质量和会话不被模型回复覆盖',on.receipt.status===200 && on.job?.status==='succeeded' && on.job.thinkingStatus==='succeeded' && on.job.thinkingModel===helper && on.job.prompt===refined && on.job.userText===raw && on.job.planNote===summary && on.job.conversationId==='conv_default' && draw?.body?.prompt===refined && draw.body.size==='1536x2048' && draw.body.n===2 && draw.body.quality==='HIGH');
     const contextConv=(await call('/conversations',{method:'POST',body:{title:'连续视觉设计'}})).body?.item?.id;
     const previousText='请先设计「栖光」品牌视觉系统：主标志、横幅、横向与方形图标，主色蓝，中文名为栖漫。';
     const previous=await runMockJob('留痕 '+previousText,{providerId:a.id,model:imageModel,endpoint:'images_generations',conversationId:contextConv,userText:previousText});
@@ -2420,7 +2420,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
     /* 思考之后先确认：dryRun 只跑到思考那一步，返回改写后的提示词，不入队不生成 */
     {
       const at=hits.length;
-      const preview=await post({thinking:true,userText:raw,size:'2304x3072',n:2,dryRun:true});
+      const preview=await post({thinking:true,userText:raw,size:'1536x2048',n:2,dryRun:true});
       check('dryRun：只发一次思考请求，返回改写后的提示词与摘要，不入队',
         preview.status===200 && preview.body?.prompt===refined && preview.body?.summary===summary &&
         hits.length===at+1 && hits.at(-1)?.url==='/a/v1/chat/completions' && !preview.body?.job,

@@ -3604,27 +3604,37 @@ const PANEL_ID = "velapi-image-go";
 		// 上游要的是像素，用户要的是比例：下拉里把比例写在前面（1:1 / 3:2 / 16:9 …），
 		// 选哪条就把 config.defaultSize 写成对应像素。老配置里的冷门尺寸也兜底显示。
 		/* 尺寸 = 比例 × 分辨率档：1K 基准表 ×1 / ×2 / ×4，7 个常用比例都有 1K / 2K / 4K */
+		/* 图片协议的尺寸表：官方 15 个比例 × 三档固定像素（1K/2K/4K 不是简单倍数，4K 尤其不是）。
+		   改这张表就同时改了菜单、JSON 尺寸反查和宿主发送值；README 的表格与 test/client.test.mjs 的断言要一起改。 */
+		const SIZE_TIERS = [{ id: "1K" }, { id: "2K" }, { id: "4K" }];
 		const SIZE_BASE = [
-			{ ratio: "1:1", w: 1024, h: 1024 },
-			{ ratio: "3:2", w: 1536, h: 1024 },
-			{ ratio: "2:3", w: 1024, h: 1536 },
-			{ ratio: "3:4", w: 1152, h: 1536 },
-			{ ratio: "16:9", w: 1536, h: 864 },
-			{ ratio: "9:16", w: 864, h: 1536 },
-			{ ratio: "21:9", w: 2048, h: 864 }
-		];
-		const SIZE_TIERS = [
-			{ id: "1K", scale: 1 },
-			{ id: "2K", scale: 2 },
-			{ id: "4K", scale: 4 }
+			{ ratio: "1:1", "1K": [1024, 1024], "2K": [2048, 2048], "4K": [2880, 2880] },
+			{ ratio: "3:2", "1K": [1536, 1024], "2K": [2304, 1536], "4K": [3504, 2336] },
+			{ ratio: "2:3", "1K": [1024, 1536], "2K": [1536, 2304], "4K": [2336, 3504] },
+			{ ratio: "4:3", "1K": [1408, 1056], "2K": [2048, 1536], "4K": [3264, 2448] },
+			{ ratio: "3:4", "1K": [1056, 1408], "2K": [1536, 2048], "4K": [2448, 3264] },
+			{ ratio: "5:4", "1K": [1280, 1024], "2K": [2240, 1792], "4K": [3200, 2560] },
+			{ ratio: "4:5", "1K": [1024, 1280], "2K": [1792, 2240], "4K": [2560, 3200] },
+			{ ratio: "16:9", "1K": [1536, 864], "2K": [2048, 1152], "4K": [3840, 2160] },
+			{ ratio: "9:16", "1K": [864, 1536], "2K": [1152, 2048], "4K": [2160, 3840] },
+			{ ratio: "2:1", "1K": [1536, 768], "2K": [2560, 1280], "4K": [3840, 1920] },
+			{ ratio: "1:2", "1K": [768, 1536], "2K": [1280, 2560], "4K": [1920, 3840] },
+			{ ratio: "21:9", "1K": [1344, 576], "2K": [2016, 864], "4K": [3808, 1632] },
+			{ ratio: "9:21", "1K": [576, 1344], "2K": [864, 2016], "4K": [1632, 3808] },
+			{ ratio: "3:1", "1K": [1536, 512], "2K": [3072, 1024], "4K": [3840, 1280] },
+			{ ratio: "1:3", "1K": [512, 1536], "2K": [1024, 3072], "4K": [1280, 3840] }
 		];
 		const SIZE_OPTIONS = SIZE_TIERS.flatMap((tier) =>
-			SIZE_BASE.map((base) => ({
-				value: `${base.w * tier.scale}x${base.h * tier.scale}`,
-				ratio: `${base.ratio} · ${tier.id}`
-			}))
+			SIZE_BASE.map((base) => ({ value: `${base[tier.id][0]}x${base[tier.id][1]}`, ratio: `${base.ratio} · ${tier.id}` }))
 		);
 
+		/** 比例 + 档位 → 像素（`21:9` + `4K` → `3808x1632`）；不在表里返回空串。 */
+		function sizePixelsFor(ratio, tier) {
+			const row = SIZE_BASE.find((base) => base.ratio === ratio);
+			const key = SIZE_TIERS.find((item) => item.id === String(tier || "").toUpperCase())?.id;
+			if (!row || !key) return "";
+			return `${row[key][0]}x${row[key][1]}`;
+		}
 
 		/** 像素 → { tier, ratio }：size 只放分辨率档（4K），宽高比单独放 aspect_ratio（21:9）。 */
 		function sizePartsFor(value) {
@@ -3636,7 +3646,7 @@ const PANEL_ID = "velapi-image-go";
 		}
 
 		/**
-		 * 尺寸表达式：JSON 请求体里 size 可以写像素（3072x1728），也可以写「档位 + 宽高比」：
+		 * 尺寸表达式：JSON 请求体里 size 可以写像素（3808x1632），也可以写「档位 + 宽高比」：
 		 *   "2K"、"16:9"、"2K · 16:9"（也认 2k/2K/4K、空格或 @ 分隔）。返回像素字符串。
 		 */
 		function resolveSizeExpression(value, fallback = "1024x1024") {
@@ -3644,21 +3654,12 @@ const PANEL_ID = "velapi-image-go";
 			if (!raw) return fallback;
 			if (/^auto$/i.test(raw)) return "auto";
 			if (/^\d{2,5}\s*[x×*]\s*\d{2,5}$/i.test(raw)) return raw.replace(/\s*[x×*]\s*/i, "x");
-			const fallbackPixels = String(fallback).match(/^(\d+)x(\d+)$/);
-			const fallbackLong = fallbackPixels ? Math.max(Number(fallbackPixels[1]), Number(fallbackPixels[2])) : 1024;
+			const known = sizePartsFor(fallback);
 			const tierMatch = raw.match(/(\d)\s*k/i);
-			let scale = tierMatch ? Math.max(1, Number(tierMatch[1])) : 0;
-			if (!scale) scale = fallbackLong >= 3000 ? 4 : fallbackLong >= 1500 ? 2 : 1;
+			const tier = tierMatch ? `${tierMatch[1]}K` : (SIZE_TIERS.some((item) => item.id === known.tier) ? known.tier : "1K");
 			const ratioMatch = raw.match(/(\d{1,2})\s*[:：]\s*(\d{1,2})/);
-			const ratioId = ratioMatch ? `${Number(ratioMatch[1])}:${Number(ratioMatch[2])}` : "";
-			const knownFallback = sizePartsFor(fallback);
-			if (!tierMatch && knownFallback.ratio) scale = Number.parseInt(knownFallback.tier, 10);
-			const fallbackRatio = knownFallback.ratio || (fallbackPixels ? `${Number(fallbackPixels[1])}:${Number(fallbackPixels[2])}` : "1:1");
-			const base =
-				SIZE_BASE.find((item) => item.ratio === ratioId) ||
-				SIZE_BASE.find((item) => item.ratio === fallbackRatio) ||
-				SIZE_BASE[0];
-			return `${base.w * scale}x${base.h * scale}`;
+			const ratio = ratioMatch ? `${Number(ratioMatch[1])}:${Number(ratioMatch[2])}` : known.ratio || "1:1";
+			return sizePixelsFor(ratio, tier) || sizePixelsFor("1:1", tier) || fallback;
 		}
 
 
@@ -4556,9 +4557,11 @@ const PANEL_ID = "velapi-image-go";
 		}
 		function gridOutputSize(rect, configSize, raw) {
 			// 保留当前分辨率档位，在支持的比例中选最接近这一格的；不能沿用整幅宫格的比例。
-			const closest = SIZE_BASE.reduce((a, b) => Math.abs(Math.log(b.w / b.h / (rect.w / rect.h))) < Math.abs(Math.log(a.w / a.h / (rect.w / rect.h))) ? b : a);
+			const target = rect.w / rect.h;
+			const closest = SIZE_BASE.reduce((a, b) => Math.abs(Math.log(b["1K"][0] / b["1K"][1] / target)) < Math.abs(Math.log(a["1K"][0] / a["1K"][1] / target)) ? b : a);
 			const tier = SIZE_TIERS.find((t) => t.id === sizePartsFor(configSize).tier || t.id === configSize) || SIZE_TIERS[0];
-			return raw ? {size:tier.id, aspect_ratio:closest.ratio} : { size:`${closest.w * tier.scale}x${closest.h * tier.scale}` };
+			const [width, height] = closest[tier.id];
+			return raw ? {size:tier.id, aspect_ratio:closest.ratio} : { size:`${width}x${height}` };
 		}
 		async function gridWaitJob(job, signal) {
 			const id = job?.id, until = Date.now() + 6 * 60 * 1000;
@@ -17341,6 +17344,9 @@ h(
 			setHostCapabilities,
 			// 尺寸 = 比例 × 像素（下拉文案与兜底项）
 			SIZE_OPTIONS,
+			SIZE_BASE,
+			SIZE_TIERS,
+			sizePixelsFor,
 			resolveSizeExpression,
 			sizePartsFor,
 			buildGenerationRequest,

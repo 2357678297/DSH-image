@@ -2788,6 +2788,7 @@ body[data-ds-dark-theme] .vig-mask-pill{background:rgba(20,20,22,.94)}
 .vig-tools .vig-think{flex:none;width:auto;padding:0 8px;white-space:nowrap;line-height:1;font-size:12px;border:1px solid var(--vig-line)}
 .vig-tools .vig-think.is-on{background:var(--vig-accent);border-color:var(--vig-accent);color:var(--vig-surface)}
 .vig-tools .vig-think:focus-visible{outline:2px solid var(--vig-text);outline-offset:2px}
+.vig-think-model{margin-left:1px;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.72;font-weight:400}
 .vig-think-note{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:12px;color:var(--vig-text-muted);overflow-wrap:anywhere}
 .vig-think-note .vig-btn{max-width:100%;min-height:28px}
 .vig-think-plan>summary{cursor:pointer;color:var(--vig-text-muted);font-size:12px;overflow-wrap:anywhere}
@@ -2973,8 +2974,7 @@ body[data-ds-dark-theme] .vig-tools-pop{background:rgba(20,20,22,.96)}
 .vig-update-btn:disabled{opacity:.6;cursor:default}
 .vig-update-btn.is-busy svg{animation:vig-update-spin 900ms linear infinite}
 @keyframes vig-update-spin{to{transform:rotate(360deg)}}
-.vig-update-tag{flex:none;font-size:10px;letter-spacing:0;color:var(--vig-text-muted);
-	white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vig-update-tag{flex:1 1 auto;min-width:0;font-size:10px;line-height:1.4;letter-spacing:0;color:var(--vig-text-muted);white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .vig-update-bar{order:-1;height:3px;border-radius:var(--vig-r-pill);background:var(--vig-surface-sunken);overflow:hidden;margin:0 2px 6px}
 .vig-update-bar>i{display:block;height:100%;width:0;background:var(--vig-accent);transition:width 260ms var(--vig-ease)}
 .vig-update-bar.is-err>i{background:var(--vig-danger)}
@@ -6359,10 +6359,6 @@ const PANEL_ID = "velapi-image-go";
 							)
 						: null,
 					unavailable ? h("div", {className:"vig-muted", role:"status", "data-gemini-unavailable":"1"}, t("chat.geminiReload")) : null,
-					/* 只在思考真的就绪时显示一行模型信息；没配好就不占位、不提示配置（点按钮会就地选模型）。 */
-					state.thinkingEnabled && state.thinkingAvailable ? h("div", { className: "vig-think-note", role: "status", "data-thinking-note": "1" },
-						t("chat.thinkingReady", { provider: state.thinkingProviderName, model: state.thinkingModel })
-					) : null,
 					h("textarea", {
 						ref: inputRef,
 						className: "vig-input",
@@ -6649,7 +6645,10 @@ const PANEL_ID = "velapi-image-go";
 								if (pool.length) actions.openThinkPick(pool);
 								else actions.toast(state.imageThinking ? t("chat.thinkingNoModel") : t("chat.thinkingReload"), "err");
 							}
-						}, t("chat.thinkingToggle")),
+						}, t("chat.thinkingToggle"),
+						state.thinkingEnabled && state.thinkingAvailable && state.thinkingModel
+							? h("span", { className: "vig-think-model", "data-thinking-model": "1", title: t("chat.thinkingReady", { provider: state.thinkingProviderName, model: state.thinkingModel }) }, ` · ${state.thinkingModel}`)
+							: null),
 						h(
 							"button",
 							{

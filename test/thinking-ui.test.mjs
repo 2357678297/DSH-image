@@ -52,7 +52,7 @@ export async function auditThinkingUI({host, check, wait, waitFor, flushSync, po
     const saved=posts.filter(p=>p.path==='/providers').at(-1)?.body;
     check('独立保存思考模型，不修改现有图片模型目录',saved?.thinkingModel===helper && saved.thinkingProviderId===remote && saved.id==='pv_gpt' && saved.models.includes(model) && count()===before);
     click(q('[data-page="chat"]')); click(toggle());
-    check('开启会显示选定模型与参考图也会发送的说明，操作本身不生图',pressed()==='true' && q('[data-thinking-note]')?.textContent.includes(`grok · ${helper}`) && q('[data-thinking-note]')?.textContent.includes('参考图') && count()===before);
+    check('开启后只显示模型名短标签，完整说明在 title，操作本身不生图',pressed()==='true' && q('[data-thinking-model]')?.textContent===helper && q('[data-thinking-model]')?.title.includes(`grok · ${helper}`) && q('[data-thinking-model]')?.title.includes('参考图') && count()===before);
     await swap('conv_old'); check('另一会话默认关闭思考',pressed()==='false');
     await swap('conv_default'); check('回到原会话恢复思考偏好',pressed()==='true');
     await until(()=>history('Thinking reference fixture','编辑提示词（填回输入框）'),'历史参考图');
@@ -122,7 +122,7 @@ export async function auditThinkingUI({host, check, wait, waitFor, flushSync, po
     });
     click(q('[data-json-apply]'));
     await until(()=>!q('[data-json-editor]'),'应用生图来源覆盖');
-    const visibleReceiver = q('[data-thinking-note]')?.textContent || '';
+    const visibleReceiver = q('[data-thinking-model]')?.title || '';
     click(q('[data-json-body]'));
     const reopened = await until(()=>q('[data-json-editor]'),'查看有效思考来源');
     const preview = JSON.parse(reopened.value);
@@ -137,7 +137,7 @@ export async function auditThinkingUI({host, check, wait, waitFor, flushSync, po
     check('JSON 覆盖生图供应商时，输入区、JSON 预览与发送的思考数据接收方一致', visibleReceiver.includes(`grok · ${helper}`) && sourcesAgree);
     settle('succeeded','测试供应商覆盖的最终提示词。');
     await remount(false);
-    await until(()=>toggle() && q('[data-thinking-note]')?.textContent.includes('重启 DSH'),'旧宿主提示及保留的开启状态');
+    await until(()=>toggle() && (q('[data-thinking-model]')?.title || '').includes('重启 DSH'),'旧宿主提示及保留的开启状态');
     text('旧宿主不能偷偷绕过思考'); const oldCount=count(); click(send()); await wait(130);
     check('旧宿主开着思考时阻止提交且保留草稿',pressed()==='true' && count()===oldCount && area().value==='旧宿主不能偷偷绕过思考');
     click(toggle()); const legacy=await submit();

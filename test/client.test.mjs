@@ -3570,6 +3570,27 @@ check(
     })
   );
   check("没失败时气泡里也不摆报错（不占位、不吓人）", !chatClean.includes("vig-fail"));
+  check(
+    "思考辅助：输入框上方不再铺整句说明，模型名并进按钮本体（只显示模型，完整解释在 title）",
+    (() => {
+      const html = renderToStaticMarkup(React.createElement(w.ChatView, {
+        state: {
+          config: { defaultModel: "m", defaultSize: "1024x1024", defaultQuality: "LOW", defaultCount: 1, defaultEndpoint: "auto" },
+          providers: [], notes: [], protocols: [], jobs: [], pending: 0, draft: "hi", reference: null, references: [],
+          editMode: false, generating: false, pickOpen: false, ready: true,
+          thinkingEnabled: true, thinkingAvailable: true, thinkingModel: "gemini-3.8-flash", thinkingProviderName: "GPT"
+        },
+        actions: noop
+      }));
+      const at = html.indexOf('data-thinking-model="1"');
+      const chip = at < 0 ? "" : html.slice(at, at + 420);
+      return at > 0 &&
+        /gemini-3\.8-flash/.test(chip) && /参考图/.test(chip) &&
+        at > html.indexOf("data-image-thinking") &&
+                at > html.indexOf('>思考辅助<') && html.indexOf("data-thinking-model") < html.indexOf("data-force-generate") &&
+        !/class="vig-think-note"/.test(html);
+    })()
+  );
 
   check(
     "协议选择本地也存一份（宿主老版本还没有 config.defaultEndpoint，刷新别把选择弄丢）",

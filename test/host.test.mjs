@@ -398,6 +398,18 @@ await new Promise((resolve) => catalogServer.close(resolve));
         nsfw.status === 200 && nsfw.body?.total === 1 && nsfw.body?.items?.[0]?.code === "P900",
       JSON.stringify({ sfw: groups.body?.total, nsfw: nsfw.body?.total, angles: groups.body?.items?.[0]?.angles?.map((a) => a.angle), systems: groups.body?.facets?.systems, firstCode: groups.body?.items?.[0]?.code, nsfwCode: nsfw.body?.items?.[0]?.code })
     );
+    const byCategory = await call(`/pose/groups?limit=10&scope=sfw&category=${encodeURIComponent("坐姿")}`);
+    const byAngle = await call(`/pose/groups?limit=10&scope=sfw&angle=${encodeURIComponent("侧面")}`);
+    const bySystem = await call(`/pose/groups?limit=10&scope=sfw&system=${encodeURIComponent("上半身单人")}`);
+    const byKeyword = await call(`/pose/groups?limit=10&scope=sfw&q=P002`);
+    check(
+      "GET /pose/groups 的分类 / 角度 / 体系 / 关键词筛选各自生效（界面筛选走的就是这几个参数）",
+      byCategory.body?.total === 1 && byCategory.body?.items?.[0]?.code === "P002" &&
+        byAngle.body?.total === 2 && (byAngle.body?.items || []).every((g) => (g.angles || []).some((a) => a.angle === "侧面")) &&
+        bySystem.body?.total === 1 && bySystem.body?.items?.[0]?.code === "P002" &&
+        byKeyword.body?.total === 1 && byKeyword.body?.items?.[0]?.code === "P002",
+      JSON.stringify({ category: byCategory.body?.total, angle: byAngle.body?.total, system: bySystem.body?.total, q: byKeyword.body?.total })
+    );
     const list = await call("/poses?limit=10");
     check("GET /poses 返回条目与筛选面", list.status === 200 && list.body?.total === 4 && (list.body?.facets?.systems || []).length === 3, JSON.stringify({ total: list.body?.total }));
     const filtered = await call(`/poses?system=${encodeURIComponent("上半身单人")}`);

@@ -3843,6 +3843,17 @@ check(
     !/\.vig-pose-thumb\{/.test(SOURCE)
 );
 check(
+  "动作库筛选：分类下拉 / 体系 / 角度 / 搜索都在改筛选并重新拉取（actions.setPoseFilter 必须存在）",
+  /setPoseFilter: \(patch\) => \{/.test(SOURCE) &&
+    /const next = \{ \.\.\.poseFilters, \.\.\.patch \};/.test(SOURCE) &&
+    /void actions\.loadPoses\(false, next\);/.test(SOURCE) &&
+    /actions\.setPoseFilter\(\{ category: event\.target\.value \}\)/.test(SOURCE) &&
+    /actions\.setPoseFilter\(\{ system: row\.value \}\)/.test(SOURCE) &&
+    /actions\.setPoseFilter\(\{ angle: value \}\)/.test(SOURCE) &&
+    /actions\.setPoseFilter\(\{ q: event\.target\.value \}\)/.test(SOURCE) &&
+    /setTimeout\(\(\) => \{ void actions\.loadPoses\(false, next\); \}, 220\)/.test(SOURCE)
+);
+check(
   "动作库页（分组版）：体系计数、角度条、卡片与 18+ 分流",
   (() => {
     const base = {

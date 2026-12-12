@@ -15856,6 +15856,19 @@ h(
 						if (append) { morePending.current = false; setPoseLoadingMore(false); }
 					}
 				},
+				/** 改任一筛选项（体系/分类/角度/搜索词/分区）：立刻用合并后的条件重新拉第一页。
+				    搜索词打字走 220ms 防抖，其余点击即时。 */
+				setPoseFilter: (patch) => {
+					const next = { ...poseFilters, ...patch };
+					setPoseFilters(next);
+					window.clearTimeout(poseQueryRef.current.timer);
+					if (Object.hasOwn(patch, "q")) {
+						poseQueryRef.current.timer = window.setTimeout(() => { void actions.loadPoses(false, next); }, 220);
+						return;
+					}
+					poseQueryRef.current.timer = 0;
+					void actions.loadPoses(false, next);
+				},
 				resetPoseFilters: () => {
 					const fresh = { system: "", category: "", angle: "", q: "", scope: poseFilters.scope };
 					setPoseFilters(fresh);

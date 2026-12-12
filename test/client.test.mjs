@@ -3821,22 +3821,23 @@ check(
   })()
 );
 check(
-  "动作库图片等比不裁切：主图与角度小图都用 object-fit:contain",
-  /\.vig-pose-open img\{[^}]*object-fit:contain/.test(SOURCE) &&
-    /\.vig-pose-mini img\{[^}]*object-fit:contain/.test(SOURCE) &&
-    !/\.vig-pose-open img\{[^}]*object-fit:cover/.test(SOURCE) &&
-    !/\.vig-pose-mini img\{[^}]*object-fit:cover/.test(SOURCE)
+  "动作库图片按原图比例铺满：主图区 3:4、图 cover（比例一致即不裁切、不留白边）",
+  /\.vig-pose-shot\{[^}]*aspect-ratio:var\(--vig-pose-shot-aspect,3 \/ 4\)/.test(SOURCE) &&
+    /\.vig-pose-open img\{[^}]*object-fit:cover/.test(SOURCE) &&
+    /\.vig-pose-mini img\{[^}]*aspect-ratio:3 \/ 4/.test(SOURCE) &&
+    /\.vig-pose-mini img\{[^}]*object-fit:cover/.test(SOURCE) &&
+    !/\.vig-pose-open img\{[^}]*object-fit:contain/.test(SOURCE)
 );
 check(
-  "动作库卡片结构：主图固定 600px 高且不被网格压扁（flex 不收缩 + 行高 max-content），角度条 5 格",
-  /\.vig-pose-shot\{[^}]*height:var\(--vig-pose-shot-h,600px\)/.test(SOURCE) &&
+  "动作库卡片结构：主图按 3:4 铺满且不被网格压扁（flex 不收缩 + 行高 max-content），角度条 5 格",
+  /\.vig-pose-shot\{[^}]*aspect-ratio:var\(--vig-pose-shot-aspect,3 \/ 4\)/.test(SOURCE) &&
     /\.vig-pose-shot\{[^}]*padding-bottom:0/.test(SOURCE) &&
-    /className: "vig-pose-shot",[\s\S]{0,400}height: "var\(--vig-pose-shot-h, 600px\)"/.test(SOURCE) &&
+    /className: "vig-pose-shot",[\s\S]{0,400}aspectRatio: "var\(--vig-pose-shot-aspect, 3 \/ 4\)"/.test(SOURCE) &&
     /\.vig-pose-open\{position:absolute;inset:0/.test(SOURCE) &&
     /\.vig-pose-grid\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(320px,1fr\)\);grid-auto-rows:max-content;align-items:start/.test(SOURCE) &&
     /\.vig-pose-card\{[^}]*align-self:start;height:max-content/.test(SOURCE) &&
     /\.vig-pose-shot\{[^}]*flex:0 0 auto/.test(SOURCE) &&
-    /maxHeight: "var\(--vig-pose-shot-h, 600px\)", flex: "0 0 auto"/.test(SOURCE) &&
+    /height: "auto", flex: "0 0 auto"/.test(SOURCE) &&
     /\.vig-nav-item\{white-space:nowrap\}/.test(SOURCE) &&
     !/\.vig-pose-thumb\{/.test(SOURCE)
 );

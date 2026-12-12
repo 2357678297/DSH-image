@@ -9,7 +9,11 @@ export async function auditGeminiUI({host,check,wait,waitFor,flushSync,posts,rem
     check('Gemini 原生选项可见，现代宿主可选', [...ep().options].some(o=>o.value==='gemini_generate'&&o.text==='Gemini 原生'&&!o.disabled));
     set(ep(),'gemini_generate'); await wait(60);
     const size=get('[data-gemini-size]'), ratio=get('[data-gemini-ratio]');
-    check('8K 宽像素预设转 4K · 21:9，自动加 10 个固定比例，张数固定',size?.value==='4K' && ratio?.value==='21:9' && ratio.options.length===11 && [...ratio.options].some(o=>o.value==='auto'&&o.text==='自动') && size.options.length===3 && !!get('[data-gemini-count]'));
+    check('8K 宽像素预设转 4K · 21:9，自动加 14 个官方比例，张数固定',size?.value==='4K' && ratio?.value==='21:9' && ratio.options.length===15 && [...ratio.options].some(o=>o.value==='auto'&&o.text==='自动') && size.options.length===3 && !!get('[data-gemini-count]'));
+    const ratioText=v=>[...ratio.options].find(o=>o.value===v)?.text;
+    check('比例菜单按官方表显示当前档位像素（4K：21:9 → 6336×2688，1:1 → 4096×4096）',ratioText('21:9')==='21:9 · 6336×2688' && ratioText('1:1')==='1:1 · 4096×4096' && ratioText('8:1')==='8:1 · 12288×1536' && ratioText('auto')==='自动',JSON.stringify([ratioText('21:9'),ratioText('1:1'),ratioText('8:1')]));
+    set(size,'1K'); await wait(30);
+    check('切到 1K 后像素表同步缩到官方 1K（21:9 → 1584×672，1:8 → 384×3072）',ratioText('21:9')==='21:9 · 1584×672' && ratioText('1:8')==='1:8 · 384×3072',JSON.stringify([ratioText('21:9'),ratioText('1:8')]));
     set(size,'2K'); set(ratio,'3:4'); set(text(),'gemini text fixture'); click(get('[data-json-body]'));
     const editor=get('[data-json-editor]'), expected=JSON.parse(editor.value);
     check('JSON 反映实际参数且无质量或时长',expected.endpoint==='gemini_generate' && expected.size==='2K' && expected.aspect_ratio==='3:4' && expected.model==='Nano-Banana-2' && expected.n===1 && !('quality' in expected) && !('seconds' in expected) && get('[data-size-raw]').disabled);

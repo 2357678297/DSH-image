@@ -3677,8 +3677,35 @@ const PANEL_ID = "velapi-image-go";
 			return { size: pixel && !body.aspect_ratio && !body.aspectRatio ? resolveSizeExpression(size) : resolveSizeExpression(`${level} ${ratio}`, fallback) };
 		}
 
-		const GEMINI_RATIOS = ["auto", "1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
+		/* Gemini 官方宽高比 × 1K 像素表；2K / 4K 是 ×2 / ×4。改这里必须同步宿主
+		   lib/gemini-image.mjs 的 GEMINI_SIZES（host.test.mjs 会比对两边）。 */
+		const GEMINI_SIZES = [
+			["1:1", 1024, 1024],
+			["3:2", 1264, 848],
+			["2:3", 848, 1264],
+			["4:3", 1200, 896],
+			["3:4", 896, 1200],
+			["5:4", 1152, 928],
+			["4:5", 928, 1152],
+			["16:9", 1376, 768],
+			["9:16", 768, 1376],
+			["21:9", 1584, 672],
+			["4:1", 2048, 512],
+			["1:4", 512, 2048],
+			["8:1", 3072, 384],
+			["1:8", 384, 3072]
+		];
+		const GEMINI_RATIOS = ["auto", ...GEMINI_SIZES.map(([ratio]) => ratio)];
+		/** 比例 + 档位 → 像素（`21:9 · 2K` → `3168×1344`）；认不出的返回空串。 */
+		function geminiPixelFor(ratio, tier) {
+			const hit = GEMINI_SIZES.find(([value]) => value === ratio);
+			if (!hit) return "";
+			const n = Number(String(tier ?? "1K").replace(/k/i, "")) || 1;
+			return `${hit[1] * n}×${hit[2] * n}`;
+		}
 		const geminiRatioLabel = ratio => ratio === "auto" ? t("chat.geminiRatioAuto") : ratio;
+		const geminiRatioOptionLabel = (ratio, tier) => ratio === "auto" ? geminiRatioLabel(ratio) : `${ratio} · ${geminiPixelFor(ratio, tier)}`;
+		const geminiRatioOptionTitle = (ratio, tier) => ratio === "auto" ? t("chat.geminiRatioAutoHint") : `${geminiRatioLabel(ratio)} · ${tier} · ${geminiPixelFor(ratio, tier)}`;
 		const geminiTiers = model => /^gemini-2\.5-flash-image(?:-|$)/i.test(String(model || "").replace(/^models\//i, "")) ? ["1K"] : ["1K", "2K", "4K"];
 		function imageRequestProtocol(endpoint, providerId, providers) {
 			return (!endpoint || endpoint === "auto") && providers?.find(p => p.id === providerId)?.endpoint === GEMINI_NATIVE ? GEMINI_NATIVE : endpoint || "auto";
@@ -6355,7 +6382,7 @@ const PANEL_ID = "velapi-image-go";
 								h("div",{className:"vig-ctx-title"}, t("chat.requestInfo")),
 								h("p",{className:"vig-muted"},t("chat.directHint")),
 								h("div",{className:"vig-ctx-row"},config.defaultModel || "—"),
-								h("div",{className:"vig-ctx-row"}, nativeGemini ? `${protocolShortLabel(GEMINI_NATIVE)} · ${gemini.size} · ${geminiRatioLabel(gemini.aspect_ratio)} · ×1` : isVideoEndpoint ? config.videoSize : config.defaultSize),
+								h("div",{className:"vig-ctx-row"}, nativeGemini ? `${protocolShortLabel(GEMINI_NATIVE)} · ${gemini.size} · ${geminiRatioLabel(gemini.aspect_ratio)}${gemini.aspect_ratio === "auto" ? "" : ` · ${geminiPixelFor(gemini.aspect_ratio, gemini.size)}`} · ×1` : isVideoEndpoint ? config.videoSize : config.defaultSize),
 								h("button",{className:"vig-btn",onClick:()=>{setSummaryOpen(false); actions.openJsonBody();}},t("chat.jsonBody"))
 							) : null),
 						// 工具展开器：一块悬浮面板收纳全部次要参数（上传 / 图库 / 信息卡 / 张数 / 协议 / 计数）
@@ -6367,7 +6394,7 @@ const PANEL_ID = "velapi-image-go";
 							h("select", {key:"gemini-size", className:"vig-sel", "data-gemini-size":"1", title:t("chat.geminiSize"), "aria-label":t("chat.geminiSize"), value:gemini.size,
 								onChange:e => actions.setGeminiOptions({geminiSize:e.target.value})}, geminiTiers(config.defaultModel).map(v => h("option", {key:v,value:v}, v))),
 							h("select", {key:"gemini-ratio", className:"vig-sel", "data-gemini-ratio":"1", title:gemini.aspect_ratio === "auto" ? t("chat.geminiRatioAutoHint") : t("chat.geminiRatio"), "aria-label":t("chat.geminiRatio"), value:gemini.aspect_ratio,
-								onChange:e => actions.setGeminiOptions({geminiRatio:e.target.value})}, GEMINI_RATIOS.map(v => h("option", {key:v,value:v,title:v === "auto" ? t("chat.geminiRatioAutoHint") : v}, geminiRatioLabel(v))))
+								onChange:e => actions.setGeminiOptions({geminiRatio:e.target.value})}, GEMINI_RATIOS.map(v => h("option", {key:v,value:v,title:geminiRatioOptionTitle(v, gemini.size)}, geminiRatioOptionLabel(v, gemini.size))))
 						] : isVideoEndpoint
 							? [
 									h(
@@ -17322,6 +17349,12 @@ h(
 			sizeOptionsFor,
 			sizeOptionLabel,
 			sizeOptionTitle,
+			// Gemini 官方比例 × 1K 像素表
+			GEMINI_SIZES,
+			GEMINI_RATIOS,
+			geminiPixelFor,
+			geminiRatioOptionLabel,
+			geminiRatioOptionTitle,
 			// 纯网页能力（不需要宿主重启）：复制图片到系统剪贴板 / 下载文件
 			copyImageToClipboard,
 			downloadImageFile,

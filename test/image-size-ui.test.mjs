@@ -109,7 +109,7 @@ export async function auditImageSizeUI({host,check,wait,waitFor,flushSync,posts}
     // Protocol isolation: inspect and operate actual dedicated selects, not helpers.
     await pickEndpoint('gemini_generate');await chooseModel('Nano-Banana-2');
     const geminiSize=get('[data-gemini-size]'), geminiRatio=get('[data-gemini-ratio]');
-    check('切 Gemini 后仅显示原生1K/2K/4K和11个比例，不串普通像素菜单',!imageSize()&&Array.from(geminiSize?.options||[]).map(o=>o.value).join(',')==='1K,2K,4K'&&geminiRatio?.options.length===11&&Array.from(geminiRatio.options).filter(o=>o.value==='auto').length===1&&!!get('[data-gemini-count]'));
+    check('切 Gemini 后仅显示原生1K/2K/4K和15个比例（含超宽 4:1/8:1），不串普通像素菜单',!imageSize()&&Array.from(geminiSize?.options||[]).map(o=>o.value).join(',')==='1K,2K,4K'&&geminiRatio?.options.length===15&&Array.from(geminiRatio.options).filter(o=>o.value==='auto').length===1&&!!get('[data-gemini-count]'));
     set(geminiSize,'2K');set(geminiRatio,'auto');editor=await openJson();preview=parseJson();
     check('Gemini 自动仍为 size:2K + aspect_ratio:auto，raw锁定，不退成普通auto',preview.endpoint==='gemini_generate'&&preview.size==='2K'&&preview.aspect_ratio==='auto'&&preview.n===1&&get('[data-size-raw]').disabled,bodyDetail(preview));closeJson();
     await pickEndpoint('images_generations');await chooseModel('omni-flash');

@@ -19,6 +19,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { apply } from "../lib/index.js";
+import { GEMINI_SIZES, validateGeminiParams } from "../lib/gemini-image.mjs";
 
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -2191,7 +2192,7 @@ await new Promise((resolve) => badKeyServer.close(resolve));
     check('Gemini：宿主公开图像协议而非普通对话协议',protocols.body.protocols.find(p=>p.id===protocol)?.kind==='image');
     const cases = [
       ['Gemini inline', {size:'1K',aspect_ratio:'16:9'}, model, '1K','16:9', tinyPng,'png'],
-      ['Gemini Markdown parts',{size:'2048x3072',aspect_ratio:undefined}, model, '2K','2:3',jpeg,'jpg'],
+      ['Gemini Markdown parts',{size:'1696x2528',aspect_ratio:undefined}, model, '2K','2:3',jpeg,'jpg'],
       ['Gemini Markdown choices',{size:'4K',aspect_ratio:'21:9',mode:'edit',images:[`data:image/png;base64,${PNG_FOR_EDIT}`,tinyPng],referenceUrls:[upload.body.item.url]}, model,'4K','21:9',jpeg,'jpg'],
       ['Gemini Flash 2.5',{model:legacy,size:'1K',aspect_ratio:'9:16'},legacy,undefined,'9:16',tinyPng,'png'],
       ['Gemini inline SVG',{size:'2K',aspect_ratio:'4:3'},model,'2K','4:3',svgFixtureBase64,'svg'],
@@ -2216,18 +2217,18 @@ await new Promise((resolve) => badKeyServer.close(resolve));
       const identical = download?.status===200 && download.headers.get('content-type')?.split(';',1)[0].trim()===expectedFormat.mime && Buffer.from(await download.arrayBuffer()).equals(expected);
       check(`${prompt}：生成成功、图库关联当前任务，GET 图片逐字节一致`,submitted.status===200 && job?.status==='succeeded' && job?.protocol===protocol && job?.images?.length===1 && asset?.url===out?.url && asset?.model===requestedModel && asset?.format===format && asset?.bytes===expected.length && asset?.width===expectedFormat.width && asset?.height===expectedFormat.height && identical,`status=${job?.status}, format=${asset?.format}, bytes=${asset?.bytes??0}, verified=${!!identical}`);
     }
-    for (const [size,tier] of [['1152x1536','1K'],['2304x3072','2K'],['4608x6144','4K']]) {
+    for (const [size,tier] of [['896x1200','1K'],['1792x2400','2K'],['3584x4800','4K']]) {
       for (const automatic of [false,true]) {
         const requested = automatic ? 'auto' : undefined;
         const {job,requests} = await submit('Gemini auto',{size,aspect_ratio:requested});
         const cfg = requests[0]?.body?.generationConfig?.imageConfig;
         const persisted = JSON.parse(fs.readFileSync(path.join(stateDir,'jobs.json'),'utf8')).find(j=>j.id===job?.id);
-        check(`Gemini 普通3:4预设 ${size}：${automatic?'显式auto仅取档位':'保持3:4及档位语义'}`, job?.status==='succeeded' && requests.length===1 && cfg?.imageSize===tier && (automatic ? !Object.hasOwn(cfg,'aspectRatio') : cfg.aspectRatio==='3:4') && [job,persisted].every(j=>j?.size===size && j.aspectRatio===(automatic?'auto':'3:4')), JSON.stringify({httpJob:job?.status,config:cfg,size}));
+        check(`Gemini 官方3:4像素 ${size}：${automatic?'显式auto仅取档位':'保持3:4及档位语义'}`, job?.status==='succeeded' && requests.length===1 && cfg?.imageSize===tier && (automatic ? !Object.hasOwn(cfg,'aspectRatio') : cfg.aspectRatio==='3:4') && [job,persisted].every(j=>j?.size===size && j.aspectRatio===(automatic?'auto':'3:4')), JSON.stringify({httpJob:job?.status,config:cfg,size}));
       }
     }
     const refA = upload.body.item.url;
     for (const [label, opts, expected, refs] of [
-      ['像素预设仅取 2K',{size:'2048x3072',aspect_ratio:'auto'},{imageSize:'2K'},[]],
+      ['官方像素仅取 2K',{size:'1696x2528',aspect_ratio:'auto'},{imageSize:'2K'},[]],
       ['参考图保留，复合尺寸仅取 4K',{size:'4K · 16:9',aspect_ratio:'AUTO',aspectRatio:'auto',mode:'edit',referenceUrls:[refA]},{imageSize:'4K'},[tinyPng]],
       ['Flash 2.5 固定 1K',{model:legacy,size:'1K',aspect_ratio:'auto'},{},[]],
       ['旧请求保持 1:1',{size:'2K',aspect_ratio:undefined},{aspectRatio:'1:1',imageSize:'2K'},[]]
@@ -2722,6 +2723,30 @@ if (LIVE) {
     const jobs = await call("/jobs?limit=5");
     check("GET /jobs 有历史", Array.isArray(jobs.body?.items) && jobs.body.items.length > 0);
   }
+}
+
+/* Gemini 官方宽高比 × 档位像素表：宿主与界面必须一致，且逐格等于官方表 */
+{
+  const official = [
+    ["1:1", 1024, 1024], ["3:2", 1264, 848], ["2:3", 848, 1264],
+    ["4:3", 1200, 896], ["3:4", 896, 1200], ["5:4", 1152, 928],
+    ["4:5", 928, 1152], ["16:9", 1376, 768], ["9:16", 768, 1376],
+    ["21:9", 1584, 672], ["4:1", 2048, 512], ["1:4", 512, 2048],
+    ["8:1", 3072, 384], ["1:8", 384, 3072]
+  ];
+  check("宿主的 Gemini 尺寸表与官方表逐格一致", JSON.stringify(GEMINI_SIZES) === JSON.stringify(official), JSON.stringify(GEMINI_SIZES));
+
+  const clientSource = fs.readFileSync(path.join(PLUGIN_ROOT, "client.js"), "utf8");
+  const block = clientSource.match(/const GEMINI_SIZES = \[([\s\S]*?)\n\t\t\];/);
+  const rows = block ? [...block[1].matchAll(/\["(\d+:\d+)",\s*(\d+),\s*(\d+)\]/g)].map((m) => [m[1], Number(m[2]), Number(m[3])]) : [];
+  check("界面与宿主的 Gemini 尺寸表没有漂移", JSON.stringify(rows) === JSON.stringify(GEMINI_SIZES), JSON.stringify(rows.slice(0, 2)) + "…" + rows.length);
+
+  const map = (size) => validateGeminiParams({ size }, { model: "Nano-Banana-2", size: "1K" });
+  const probe = (size) => { try { return JSON.stringify(map(size)); } catch (error) { return "throw:" + error.message; } };
+  check("像素 → 档位+比例：6336x2688 是 4K · 21:9", probe("6336x2688") === JSON.stringify({ aspectRatio: "21:9", imageSize: "4K" }), probe("6336x2688"));
+  check("像素 → 档位+比例：1696x2528 是 2K · 2:3", probe("1696x2528") === JSON.stringify({ aspectRatio: "2:3", imageSize: "2K" }), probe("1696x2528"));
+  check("超宽比例 8:1 / 1:8 可用：12288x1536 → 4K，384x3072 → 1K", probe("12288x1536") === JSON.stringify({ aspectRatio: "8:1", imageSize: "4K" }) && probe("384x3072") === JSON.stringify({ aspectRatio: "1:8", imageSize: "1K" }), probe("12288x1536") + " | " + probe("384x3072"));
+  check("旧的非官方像素（4096x1728）不再冒充 21:9", /^throw:/.test(probe("4096x1728")), probe("4096x1728"));
 }
 
 await new Promise((resolve) => server.close(resolve));

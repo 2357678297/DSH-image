@@ -3829,12 +3829,13 @@ check(
     !/\.vig-pose-open img\{[^}]*object-fit:contain/.test(SOURCE)
 );
 check(
-  "动作库卡片结构：主图按 3:4 铺满且不被网格压扁（flex 不收缩 + 行高 max-content），角度条 5 格",
+  "动作库卡片结构：单卡固定 297px 宽（≈ 原 424 的 70%）、主图 3:4 铺满且不被压扁，角度条 5 格",
   /\.vig-pose-shot\{[^}]*aspect-ratio:var\(--vig-pose-shot-aspect,3 \/ 4\)/.test(SOURCE) &&
     /\.vig-pose-shot\{[^}]*padding-bottom:0/.test(SOURCE) &&
     /className: "vig-pose-shot",[\s\S]{0,400}aspectRatio: "var\(--vig-pose-shot-aspect, 3 \/ 4\)"/.test(SOURCE) &&
     /\.vig-pose-open\{position:absolute;inset:0/.test(SOURCE) &&
-    /\.vig-pose-grid\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(320px,1fr\)\);grid-auto-rows:max-content;align-items:start/.test(SOURCE) &&
+    /\.vig-pose-grid\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(min\(var\(--vig-pose-card-w,297px\),100%\),var\(--vig-pose-card-w,297px\)\)\)/.test(SOURCE) &&
+    /\.vig-pose-grid\{[^}]*grid-auto-rows:max-content;align-items:start/.test(SOURCE) &&
     /\.vig-pose-card\{[^}]*align-self:start;height:max-content/.test(SOURCE) &&
     /\.vig-pose-shot\{[^}]*flex:0 0 auto/.test(SOURCE) &&
     /height: "auto", flex: "0 0 auto"/.test(SOURCE) &&

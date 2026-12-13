@@ -26,6 +26,40 @@ export async function auditWorkbench({ host, check, wait, flushSync, posts }) {
     return original(url,init);
   };
   const setSize=async(w,h)=>{host.style.width=w+'px';host.style.height=h+'px';await wait(100);};
+  await run('左栏导航与状态卡', async () => {
+    await setSize(1454, 1364);
+    const rail = q('.vig-rail'), navigation = q('.vig-nav'), footer = q('.vig-rail-footer');
+    const main = q('.vig-shell > .vig-col'), brand = q('[data-brand-lockup]'), update = q('.vig-update-btn');
+    const rect = node => node.getBoundingClientRect();
+    const hit = node => {
+      const box = rect(node);
+      return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    };
+    check('导航和底部状态使用独立卡片，状态卡延伸至主区底边',
+      navigation.parentElement === rail && navigation.nextElementSibling === footer &&
+      footer.contains(brand) && footer.contains(update) && all('.vig-nav-foot-row', footer).length === 3 &&
+      rect(footer).top > rect(navigation).bottom && Math.abs(rect(footer).bottom - rect(main).bottom) < 1,
+      JSON.stringify({ navBottom: rect(navigation).bottom, footer: rect(footer).toJSON(), mainBottom: rect(main).bottom }));
+
+    await setSize(660, 320);
+    check('矮面板的更新按钮直接可用，导航文字可换行',
+      hit(update) && navigation.scrollWidth <= navigation.clientWidth + 1 &&
+      all('[data-page]', navigation).every(button => button.scrollWidth <= button.clientWidth + 1),
+      JSON.stringify({ visible: hit(update), navWidth: navigation.clientWidth, navScrollWidth: navigation.scrollWidth }));
+    const last = all('[data-page]', navigation).at(-1);
+    last.focus();
+    check('矮面板内导航独立滚动，末项有清晰焦点',
+      navigation.scrollHeight > navigation.clientHeight && document.activeElement === last &&
+      getComputedStyle(last).outlineWidth === '2px' && hit(last) &&
+      rect(last).bottom <= rect(navigation).bottom + 1 && rect(footer).bottom <= rect(main).bottom + 1);
+
+    await setSize(375, 520);
+    q('.vig-root').scrollTop = 0;
+    const compactUpdate = q('.vig-update-btn');
+    check('375px 采用紧凑导航，更新按钮可以点击',
+      bound(navigation) && !q('.vig-rail-footer') && navigation.contains(compactUpdate) && hit(compactUpdate) &&
+      rail.scrollWidth <= rail.clientWidth + 1);
+  });
   await run('页面布局矩阵',async()=>{
     for(const name of ['对话生图','图片管理','信息管理','供应商管理','图片处理']) {
       await nav(name);

@@ -1759,15 +1759,35 @@ body[data-ds-dark-theme] .vig-mark{background:var(--vig-accent);color:var(--vig-
 .vig-icon-btn:hover{background:var(--vig-surface-sunken);color:var(--vig-text)}
 
 /* 导航 */
-.vig-nav{display:flex;flex-direction:column;gap:6px;padding:10px;width:168px;flex:none}
+.vig-rail{
+	display:flex;flex-direction:column;gap:var(--vig-gap);flex:none;
+	width:clamp(100px,14%,168px);min-width:0;min-height:0;
+	container:vig-rail / size;
+}
+/* 两张卡按剩余高度排布；面板较矮时各自保留滚动范围。 */
+.vig-nav,.vig-rail-footer{
+	display:flex;flex-direction:column;gap:6px;padding:10px;min-width:0;min-height:0;overflow:auto;
+}
+.vig-nav{flex:0 1 auto}
+.vig-rail-footer{flex:1 1 auto}
+.vig-rail-footer>:is(.vig-update,.vig-nav-foot){flex:none}
+@container vig-rail (width < 142px){
+	.vig-rail>.vig-nav{padding:6px}
+	.vig-rail .vig-nav-item{height:auto;min-height:36px;padding:5px 6px;gap:6px;white-space:normal;overflow-wrap:anywhere}
+	.vig-rail .vig-nav-item>.vig-ic{flex:none}
+}
+@container vig-rail (height < 460px){
+	.vig-rail-footer{min-height:60px}
+	.vig-rail-footer .vig-update{padding-top:0}
+	.vig-rail-footer .vig-brand-lockup{display:none}
+}
 .vig-nav-item{
 	display:flex;align-items:center;gap:10px;height:36px;padding:0 11px;border-radius:12px;
 	color:var(--vig-text-muted);text-align:left;width:100%;flex:none;
 }
 .vig-nav-item:hover{background:var(--vig-surface-sunken);color:var(--vig-text)}
 .vig-nav-item.is-on{background:var(--vig-accent-soft);color:var(--vig-accent);font-weight:600}
-/* 竖栏会被拉满高度，底部这块贴住底边，把空出来的地方变成有用的信息 */
-.vig-nav-foot{margin-top:auto;display:flex;flex-direction:column;gap:9px;padding:11px 11px 3px;border-top:1px solid var(--vig-line)}
+.vig-nav-foot{display:flex;flex-direction:column;gap:9px;padding:8px 11px 3px;border-top:1px solid var(--vig-line)}
 .vig-nav-foot-row{display:flex;flex-direction:column;gap:1px;min-width:0}
 .vig-nav-foot-val{font-size:12px;color:var(--vig-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vig-nav-seg{display:flex;gap:4px;padding:4px;flex-wrap:wrap}
@@ -2503,11 +2523,15 @@ body[data-ds-dark-theme] .vig-toast.is-err{background:rgba(48,26,30,.96)}
 .vig-nav-item:hover{background:var(--vig-surface-sunken);color:var(--vig-text)}
 .vig-nav-item.is-on{background:var(--vig-accent);color:var(--vig-surface);font-weight:600}
 .vig-nav-item.is-on :where(svg,.vig-ic){color:var(--vig-surface)}
-.vig-nav-foot{border-top:1px solid var(--vig-line)}
 .vig-nav-foot-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:3px 0}
-.vig-nav-foot-row>span:first-child{font-size:11px;letter-spacing:.06em;color:var(--vig-text-faint)}
+.vig-nav-foot-row>span:first-child{font-size:11px;letter-spacing:.06em;color:var(--vig-text-muted)}
 .vig-nav-foot-val{font-family:var(--vig-font-display);font-size:18px;font-weight:600;line-height:1.05;
 	color:var(--vig-text);font-variant-numeric:tabular-nums}
+.vig-root .vig-rail :is(button,a):focus-visible{outline:2px solid var(--vig-text);outline-offset:-2px}
+.vig-root .vig-rail .vig-nav-item.is-on:focus-visible{outline-color:var(--vig-surface)}
+@media (forced-colors:active){
+	.vig-root .vig-rail :is(button,a):focus-visible,.vig-root .vig-rail .vig-nav-item.is-on:focus-visible{outline-color:Highlight}
+}
 
 /* --- 按钮：全部胶囊 --- */
 .vig-btn{border-radius:var(--vig-r-pill);height:32px;padding:0 14px;font-size:13px;font-weight:500;
@@ -3134,9 +3158,6 @@ body[data-ds-dark-theme] .vig-ctx-pop{background:rgba(20,20,22,.96)}
 	font-variant-numeric:tabular-nums;line-height:1}
 body[data-ds-dark-theme] .vig-bottom-jump{background:rgba(26,26,28,.94);border-color:var(--vig-line-strong)}
 @media (prefers-reduced-motion: reduce){.vig-bottom-jump{transition:none;transform:none}}
-/* 更新入口与统计一起贴底：更新块吃掉 nav 剩余的 auto 空白，统计紧跟它 */
-.vig-update{margin-top:auto}
-.vig-nav-foot{margin-top:0!important;padding-top:8px;border-top:1px solid var(--vig-line)}
 .vig-tools-pop .vig-note-pick{position:relative}
 /* 模型下拉：抬到最上层、向上弹、限高滚动 —— 别被行内其它元素压住/裁掉 */
 .vig-tools .vig-picker{z-index:36}
@@ -3225,7 +3246,6 @@ body[data-ds-dark-theme] .vig-bottom-jump{background:rgba(26,26,28,.94);border-c
 /* 右栏图层列表默认收起：图层操作走底部控制条，展开才看叠加算法/不透明度等高级项 */
 .vig-ps-layers.is-fold .vig-ps-layer-row{display:none}
 /* 按面板内可分配的空间伸缩，不缩放文字或画布像素。 */
-.vig-root[data-compact="0"] .vig-nav{width:clamp(100px,14%,168px)}
 .vig-root[data-compact="0"] .vig-side:not(.is-collapsed){width:clamp(152px,22%,268px)}
 .vig-tools{flex-wrap:wrap}
 .vig-tools-pop .vig-note-pick{position:static}
@@ -3292,10 +3312,12 @@ body[data-ds-dark-theme] .vig-bottom-jump{background:rgba(26,26,28,.94);border-c
 /* 主布局只看宿主宽度；不等 ResizeObserver / React 下一帧才给窄栏腾位置。 */
 @container vig-workbench (width < 660px){
  .vig-root .vig-shell{flex-direction:column;gap:10px}
- .vig-root .vig-shell>.vig-nav{width:auto;flex:none;flex-flow:row wrap;gap:2px;padding:5px}
+ .vig-root .vig-rail{width:auto;container-type:normal}
+ .vig-root .vig-rail>.vig-nav{flex:none;flex-flow:row wrap;gap:2px;padding:5px;overflow:visible}
+ .vig-root .vig-rail-footer{display:none}
+ .vig-rail :is(.vig-brand-lockup,.vig-update-tag){display:none}
  .vig-root .vig-nav-item{width:auto;flex:none;height:auto;padding:7px 10px}
  .vig-nav .vig-conv-tabs{flex:0 0 100%;order:1;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;box-sizing:border-box;margin:2px 0 0;padding:4px 2px 1px;border-inline-start:0;border-top:1px solid var(--vig-line)}
- .vig-root .vig-nav-foot{display:none}
  .vig-root .vig-shell>.vig-side:not(.is-collapsed){width:auto;flex:none}
  .vig-root .vig-main-head{flex-wrap:wrap}
 }
@@ -3411,11 +3433,11 @@ body[data-ds-dark-theme] .vig-root[data-vig-material="glass"]{
 	background-repeat:no-repeat;
 }
 /* 内容层：微透光、不加模糊，正文与表格的对比度保持稳定。 */
-:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-main,.vig-card:not(.vig-nav),.vig-ps-params,.vig-ps-layers){
+:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-main,.vig-card:not(.vig-nav,.vig-rail-footer),.vig-ps-params,.vig-ps-layers){
 	background-color:var(--vig-mat-card-bg);
 }
 /* 常驻功能层：半透色层 + 背景模糊 + 内描边 + 贴身短阴影。 */
-:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-head,.vig-nav,.vig-dock,.vig-composer,.vig-floating,.vig-ps-float,.vig-ps-zoom,.vig-ps-layerbar,.vig-ps-aside-toggle){
+:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-head,.vig-nav,.vig-rail-footer,.vig-dock,.vig-composer,.vig-floating,.vig-ps-float,.vig-ps-zoom,.vig-ps-layerbar,.vig-ps-aside-toggle){
 	background-color:var(--vig-mat-fn-bg);
 	background-image:
 		linear-gradient(118deg,transparent 30%,var(--vig-mat-fn-sheen,transparent) 44%,transparent 58%),
@@ -3467,13 +3489,13 @@ body[data-ds-dark-theme] .vig-root[data-vig-material="glass"]{
 	}
 }
 @media (forced-colors:active){
-	:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-nav,.vig-dock,.vig-composer,.vig-floating,.vig-modal,.vig-pop,.vig-toast){
+	:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-nav,.vig-rail-footer,.vig-dock,.vig-composer,.vig-floating,.vig-modal,.vig-pop,.vig-toast){
 		background-color:Canvas;border:1px solid CanvasText;box-shadow:none;
 		-webkit-backdrop-filter:none;backdrop-filter:none;
 	}
 }
 @media (prefers-reduced-motion:reduce){
-	:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-nav,.vig-dock,.vig-composer,.vig-modal,.vig-pop){
+	:is(.vig-root[data-vig-material="soft"],.vig-root[data-vig-material="glass"]) :is(.vig-nav,.vig-rail-footer,.vig-dock,.vig-composer,.vig-modal,.vig-pop){
 		transition-duration:0.01ms;
 	}
 }
@@ -5614,7 +5636,7 @@ const PANEL_ID = "velapi-image-go";
 		 * 玻璃高光跟随指针：只在精确指针设备上跑，每帧最多算一次。
 		 * 不给每个组件挂事件，统一在根节点上代理。
 		 */
-		const GLASS_SURFACES = ".vig-nav,.vig-dock,.vig-composer,.vig-modal,.vig-pop,.vig-ctx-pop,.vig-tools-pop,.vig-note-pop,.vig-picker,.vig-viewer,.vig-muse-sheet,.vig-json-modal,.vig-toast,.vig-ps-float,.vig-ps-zoom,.vig-ps-layerbar";
+		const GLASS_SURFACES = ".vig-nav,.vig-rail-footer,.vig-dock,.vig-composer,.vig-modal,.vig-pop,.vig-ctx-pop,.vig-tools-pop,.vig-note-pop,.vig-picker,.vig-viewer,.vig-muse-sheet,.vig-json-modal,.vig-toast,.vig-ps-float,.vig-ps-zoom,.vig-ps-layerbar";
 		function installGlassSpecular(root) {
 			if (!root || typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
 			if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return () => {};
@@ -16398,6 +16420,51 @@ h(
 				{ id: "skills", icon: "sticky", label: t("nav.skills") }
 			];
 
+			const updateControl = h(
+				"div",
+				{ className: "vig-update" },
+				h("a",
+					{
+						className: "vig-brand-lockup", href: REPO_URL, target: "_blank", rel: "noreferrer noopener",
+						title: t("nav.github"), "aria-label": t("nav.github"), "data-brand-lockup": "1"
+					},
+					h("img", { src: BRAND_LOCKUP, alt: "", "aria-hidden": "true", draggable: false })
+				),
+				h(
+					"div",
+					{ className: "vig-update-row" },
+					h(
+						"button",
+						{
+							className: `vig-update-btn${updateState.phase === "running" ? " is-busy" : ""}`,
+							title: `${t("update.check")} · ${buildLabel}`,
+							disabled: updateState.phase === "running",
+							onClick: () => void checkUpdate()
+						},
+						h(Icon, { name: "refresh", size: 12 }),
+						t("update.title")
+					),
+					h("span", { className: "vig-update-tag", title:buildLabel }, buildLabel),
+					staleBundle
+						? h("span", { className: "vig-update-tag", "data-stale-bundle": "1", title: t("update.staleBundleHint"), style: { color: "var(--vig-accent-line)" } }, t("update.staleBundle"))
+						: null,
+					h("div", { className: "vig-spacer" })
+				),
+				updateState.phase === "running" || updateState.phase === "done" || updateState.phase === "unwired"
+					? h(
+							"div",
+							{
+								className: `vig-update-bar${updateState.phase === "unwired" ? " is-err" : ""}${updateState.phase === "done" ? " is-ok" : ""}`,
+								role: "progressbar",
+								"aria-valuenow": String(updateState.percent),
+								"aria-valuemin": "0",
+								"aria-valuemax": "100"
+							},
+							h("i", { style: { width: `${updateState.percent}%` } })
+						)
+					: null
+			);
+
 			const main =
 				view === "chat"
 					? h(ChatView, { state, actions })
@@ -16581,93 +16648,48 @@ h(
 				h(
 					"div",
 					{ className: "vig-shell" },
-					h(
-						"nav",
-						{ className: "vig-nav vig-card" },
-						fatal ? h(Pill, { tone: "warn" }, t("common.service")) : null,
-						navItems.map((item) => {
-							const active = view === item.id, chat = item.id === "chat";
-							return h(react.Fragment, { key:item.id },
-								h("button", {
-									type:"button", className:`vig-nav-item${active ? " is-on" : ""}`, "data-page":item.id,
-									"aria-current":active ? "page" : undefined, "aria-expanded":chat ? active && conversations.length > 0 : undefined,
-									onClick:() => setView(item.id)
-								}, h(Icon, { name:item.icon }), item.label),
-								chat && active && conversations.length > 0 ? h(ConversationNav, { items:conversations, selected:conversationId, onSelect:actions.switchConversation }) : null);
-						}),
-						// 更新入口（先设计、后端未接壤）：点一下检查，进度条按需出现
+					h("div", { className: "vig-rail" },
 						h(
-							"div",
-							{ className: "vig-update" },
-							/* 锁标紧贴「更新」上方：同一容器，不会被子项撑开。 */
-								h("a",
-								{
-									className: "vig-brand-lockup", href: REPO_URL, target: "_blank", rel: "noreferrer noopener",
-									title: t("nav.github"), "aria-label": t("nav.github"), "data-brand-lockup": "1"
-								},
-								h("img", { src: BRAND_LOCKUP, alt: "", "aria-hidden": "true", draggable: false })
-							),
-							h(
-								"div",
-								{ className: "vig-update-row" },
-								h(
-									"button",
-									{
-										className: `vig-update-btn${updateState.phase === "running" ? " is-busy" : ""}`,
-										title: `${t("update.check")} · ${buildLabel}`,
-										disabled: updateState.phase === "running",
-										onClick: () => void checkUpdate()
-									},
-									h(Icon, { name: "refresh", size: 12 }),
-									t("update.title")
-								),
-								h("span", { className: "vig-update-tag", title:buildLabel }, buildLabel),
-								staleBundle
-									? h("span", { className: "vig-update-tag", "data-stale-bundle": "1", title: t("update.staleBundleHint"), style: { color: "var(--vig-accent-line)" } }, t("update.staleBundle"))
-									: null,
-								h("div", { className: "vig-spacer" }),
-
-							),
-							updateState.phase === "running" || updateState.phase === "done" || updateState.phase === "unwired"
-								? h(
-										"div",
-										{
-											className: `vig-update-bar${updateState.phase === "unwired" ? " is-err" : ""}${updateState.phase === "done" ? " is-ok" : ""}`,
-											role: "progressbar",
-											"aria-valuenow": String(updateState.percent),
-											"aria-valuemin": "0",
-											"aria-valuemax": "100"
-										},
-										h("i", { style: { width: `${updateState.percent}%` } })
-									)
-								: null
+							"nav",
+							{ className: "vig-nav vig-card" },
+							fatal ? h(Pill, { tone: "warn" }, t("common.service")) : null,
+							navItems.map((item) => {
+								const active = view === item.id, chat = item.id === "chat";
+								return h(react.Fragment, { key:item.id },
+									h("button", {
+										type:"button", className:`vig-nav-item${active ? " is-on" : ""}`, "data-page":item.id,
+										"aria-current":active ? "page" : undefined, "aria-expanded":chat ? active && conversations.length > 0 : undefined,
+										onClick:() => setView(item.id)
+									}, h(Icon, { name:item.icon }), item.label),
+									chat && active && conversations.length > 0 ? h(ConversationNav, { items:conversations, selected:conversationId, onSelect:actions.switchConversation }) : null);
+							}),
+							wide ? null : updateControl
 						),
-						// 竖栏在宽容器里会拉得很高，底部留一大片白会很空 —— 用「有多少东西」
-						// 填住。这里只放计数：供应商/模型/密钥各自在工作区头部、输入区、
-						// 检查器里已经有一处了，再抄一份就成了重复。
-						// 窄容器里导航折成一行段控件，这块就藏起来。
-						h(
-							"div",
-							{ className: "vig-nav-foot" },
+						wide ? h("div", { className: "vig-rail-footer vig-card" },
+							updateControl,
 							h(
 								"div",
-								{ className: "vig-nav-foot-row" },
-								h("span", { className: "vig-label" }, t("rail.library")),
-								h("span", { className: "vig-nav-foot-val" }, String(library.length))
-							),
-							h(
-								"div",
-								{ className: "vig-nav-foot-row" },
-								h("span", { className: "vig-label" }, t("rail.notes")),
-								h("span", { className: "vig-nav-foot-val" }, String(notes.length))
-							),
-							h(
-								"div",
-								{ className: "vig-nav-foot-row" },
-								h("span", { className: "vig-label" }, t("rail.jobs")),
-								h("span", { className: "vig-nav-foot-val" }, String(jobs.length))
+								{ className: "vig-nav-foot" },
+								h(
+									"div",
+									{ className: "vig-nav-foot-row" },
+									h("span", { className: "vig-label" }, t("rail.library")),
+									h("span", { className: "vig-nav-foot-val" }, String(library.length))
+								),
+								h(
+									"div",
+									{ className: "vig-nav-foot-row" },
+									h("span", { className: "vig-label" }, t("rail.notes")),
+									h("span", { className: "vig-nav-foot-val" }, String(notes.length))
+								),
+								h(
+									"div",
+									{ className: "vig-nav-foot-row" },
+									h("span", { className: "vig-label" }, t("rail.jobs")),
+									h("span", { className: "vig-nav-foot-val" }, String(jobs.length))
+								)
 							)
-						)
+						) : null
 					),
 					h(
 						"div",
